@@ -1,0 +1,103 @@
+name: Build CSM Mobile APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  WINLATOR_COMMIT: f8a211ce7fd776de9a2642b45d166016876eaa86
+  WINLATOR_APK_SHA256: ea5c81bf0e5b90a6b9ccb8007121ab6738c8646a5a60b341ce0ac2b33f1d100a
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Winlator source on the pinned commit + CSM patch
+        run: |
+          git clone https://github.com/brunodev85/winlator-app.git
+          cd winlator-app
+          git checkout "$WINLATOR_COMMIT"
+          git apply --whitespace=nowarn ../winlator-csm.patch
+          git status --short | head -50
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Move private paths com.winlator -> cz.csm.mobil and verify
+        run: |
+          pip install zstandard
+          python relocate_native.py
+          python tools/verify_no_old_paths.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 35 + build tools 34 (preinstalled SDK on the runner)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-35" "build-tools;34.0.0" "ndk;24.0.8215888" "cmake;3.22.1"
+          echo "sdk.dir=$ANDROID_HOME" > winlator-app/local.properties
+
+      - name: OpenMP runtime from the NDK (needed by libmidihandler)
+        run: |
+          OMP=$(find "$ANDROID_HOME/ndk/24.0.8215888" -path '*aarch64*' -name libomp.so | head -1)
+          echo "libomp: $OMP"
+          [ -n "$OMP" ] || { echo "libomp.so not found in NDK"; exit 1; }
+          mkdir -p winlator-app/app/src/main/jniLibs/arm64-v8a
+          cp "$OMP" winlator-app/app/src/main/jniLibs/arm64-v8a/
+
+      - name: Build release APK (Java + native code from the same source)
+        run: |
+          cd winlator-app
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Sign APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ]; then echo "Chybi secrets KEYSTORE_B64 / KEYSTORE_PASS"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/csm.keystore"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          IN=$(ls winlator-app/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -p -f 4 "$IN" aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/csm.keystore" --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --ks-key-alias csm --out CSM-Mobile.apk aligned.apk
+          "$BT/apksigner" verify --verbose CSM-Mobile.apk
+          "$BT/aapt2" dump badging CSM-Mobile.apk | head -5
+          unzip -l CSM-Mobile.apk | grep -c 'lib/arm64-v8a/'
+          # every native library the official 11.2 release ships must be present
+          for lib in libFLAC libc++_shared libfile_redirect_hook libfluidsynth-assetloader libfluidsynth libgio-2.0 libgladiorenderer libglib-2.0 libgmodule-2.0 libgobject-2.0 libgsl_alloc_hook libgthread-2.0 libhook_impl libinstpatch-1.0 libltdl libmain_hook libmidihandler liboboe libogg libomp libopus libpcre libpcreposix libpulse libpulseaudio libpulsecommon-13.0 libpulsecore-13.0 libsndfile libvirglrenderer libvorbis libvorbisenc libvorbisfile libvortekrenderer libwinlator; do
+            unzip -l CSM-Mobile.apk "lib/arm64-v8a/$lib.so" > /dev/null || { echo "MISSING $lib.so"; exit 1; }
+          done
+          rm -rf apklibs && unzip -q CSM-Mobile.apk 'lib/arm64-v8a/*' -d apklibs
+          if grep -rl -a -e '/data/data/com.winlator' -e '/data/user/0/com.winlator' apklibs; then echo "OLD PATH IN BUILT LIBS"; exit 1; fi
+          grep -l -a '/data/data/cz.csm.mobil' apklibs/lib/arm64-v8a/*.so
+          ls -la CSM-Mobile.apk
+          sha256sum CSM-Mobile.apk
+          rm -f "$RUNNER_TEMP/csm.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CSM-Mobile-apk
+          path: CSM-Mobile.apk
+
+      - name: Publish as release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest CSM-Mobile.apk -t "CSM Mobile (build ${{ github.run_number }})" -n "Automaticky sestaveno z commitu ${{ github.sha }}"

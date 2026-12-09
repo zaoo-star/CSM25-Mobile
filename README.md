@@ -1,0 +1,52 @@
+# CSM 25 Mobile
+
+Neoficiální Android appka, která na telefonu spustí **originální Czech Soccer Manager 25.2**.
+
+## ⬇️ Stáhnout
+
+**[CSM-Mobile.apk – nejnovější verze](https://github.com/zaoo-star/CSM25-Mobile/releases/download/latest/CSM-Mobile.apk)**
+
+Potřebuješ telefon s Androidem 8 nebo novějším a 64bit procesorem (ARM64, to má skoro každý telefon z posledních let), zhruba 2 GB volného místa a internet na první spuštění.
+
+## Instalace
+
+1. Stáhni `CSM-Mobile.apk` a otevři ho.
+2. Vyskočí **Google Play Protect** s hláškou „Nebezpečná aplikace byla zablokována / vytvořena pro starší verzi Androidu“.
+   Klikni na menší text **„Přesto nainstalovat“** (ne na „Rozumím“).
+   *Proč:* appka spouští Windows hru přes Wine a Android to dovolí jen appkám, které cílí na Android 9. Stejně to má Winlator i Termux.
+3. Při prvním otevření se z **oficiálního webu csmweb.net** stáhne instalačka CSM 25.2 (488 MB). Appka ověří, že je nezměněná, a rozbalí ji. Pak hra naběhne. První start trvá déle, chvíli počkej.
+
+Hra **není** součástí APK. Appka stahuje pouze originální instalačku od autorů CSM.
+
+Aktualizace appky se instalují přes starou verzi, hra i uložené pozice zůstanou.
+
+## Ovládání
+
+| Gesto | Co udělá |
+|---|---|
+| Ťuknutí | levý klik |
+| Dvě rychlá ťuknutí | dvojklik |
+| Rychlé táhnutí jedním prstem | posouvání seznamů (kolečko myši) |
+| Podržet chvilku a pak táhnout | přetažení |
+| Podržet ~0,6 s | pravý klik (telefon cvakne) |
+| Ťuknutí dvěma prsty | pravý klik |
+| Roztažení / stažení dvěma prsty | přiblížení / oddálení (až 4×) |
+| Tažení dvěma prsty | posun přiblíženého obrazu |
+| Ťuknutí třemi prsty | zpět na celé okno hry |
+| Tlačítko Zpět | menu (klávesnice, ukončení) |
+
+Tip: tlačítkem pro celou obrazovku v horní liště CSM se hra roztáhne na celou výšku displeje.
+
+## Když něco nejde
+
+Když hra spadne, při dalším otevření appka ukáže tlačítko **ZKOPÍROVAT HLÁŠENÍ O CHYBĚ**. To pošli autorovi appky.
+Pokud se hra nedostane do okna, zkus **ZKUSIT JINOU GRAFIKU**.
+
+## Jak to funguje
+
+- Základ je [Winlator](https://github.com/brunodev85/winlator-app) (LGPL-2.1, commit `f8a211ce`), upravený tak, aby po otevření rovnou připravil a spustil CSM.
+- `winlator-csm.patch` obsahuje všechny úpravy (spouštěč CSM, dotykové ovládání, zoom, hlášení o pádech).
+- APK se staví automaticky přes GitHub Actions (`.github/workflows/build.yml`): stáhne Winlator na daném commitu, aplikuje patch, přesune privátní cesty na `cz.csm.mobil` (`relocate_native.py`), zkompiluje Javu i nativní knihovny a APK podepíše.
+- `map_csm.py` popisuje, jak se z oficiální instalačky vytahují soubory hry (rozložení bloků podle cicdec, BSD-3-Clause).
+
+Czech Soccer Manager je hra týmu CSM ([csmweb.net](https://www.csmweb.net)). Tahle appka s nimi není oficiálně spojená.

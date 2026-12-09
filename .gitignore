@@ -1,0 +1,6 @@
+winlator-app/
+dl/
+*.apk
+csm-mobile.keystore
+*.keystore
+*.jks
