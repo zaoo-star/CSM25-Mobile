@@ -32,6 +32,8 @@ Aktualizace appky se instalují přes starou verzi, hra i uložené pozice zůst
 | Ťuknutí dvěma prsty | pravý klik |
 | Roztažení / stažení dvěma prsty | přiblížení / oddálení (až 4×) |
 | Tažení dvěma prsty | posun přiblíženého obrazu |
+| Stažení prstů až na doraz | obraz se sám vrátí na celé okno hry |
+| Tlačítko ↺ vpravo nahoře (jen když je přiblíženo) | zpět na celé okno hry |
 | Ťuknutí třemi prsty | zpět na celé okno hry |
 | Tlačítko Zpět | menu (klávesnice, ukončení) |
 

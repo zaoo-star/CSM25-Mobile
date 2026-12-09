@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..0f00e0c 100644
+index 5a2f248..d4f7f1b 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..0f00e0c 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 37
-+        versionName "0.5-test"
++        versionCode 38
++        versionName "0.6-test"
      }
  
      buildTypes {
@@ -1171,7 +1171,7 @@ index dd126b1..1017983 100644
  
          drawerLayout = findViewById(R.id.DrawerLayout);
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..2365534 100644
+index 18acd68..dfd3e4a 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -115,6 +115,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -1216,18 +1216,38 @@ index 18acd68..2365534 100644
          if (intent.hasExtra("exec_path")) {
              AppUtils.RestartApplicationOptions options = new AppUtils.RestartApplicationOptions();
              options.containerId = container.id;
-@@ -596,6 +610,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -596,6 +610,30 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          touchpadView = new TouchpadView(this, xServer, capturePointerOnExternalMouse);
          touchpadView.setSensitivity(globalCursorSpeed);
          touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false)) {
 +            touchpadView.setDirectTouchMode(true);
 +            xServerView.getRenderer().setCustomView(true);
++            final android.widget.TextView resetZoom = new android.widget.TextView(this);
++            resetZoom.setText("↺");
++            resetZoom.setTextSize(24);
++            resetZoom.setTextColor(0xffffffff);
++            resetZoom.setGravity(android.view.Gravity.CENTER);
++            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
++            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
++            bg.setColor(0xaa16332a);
++            bg.setStroke(Math.round(2 * getResources().getDisplayMetrics().density), 0xccafebac);
++            resetZoom.setBackground(bg);
++            int size = Math.round(52 * getResources().getDisplayMetrics().density);
++            int margin = Math.round(14 * getResources().getDisplayMetrics().density);
++            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(size, size, android.view.Gravity.TOP | android.view.Gravity.END);
++            lp.setMargins(margin, margin, margin, margin);
++            resetZoom.setVisibility(View.GONE);
++            resetZoom.setOnClickListener(v -> xServerView.getRenderer().resetView());
++            final GLRenderer csmRenderer = xServerView.getRenderer();
++            csmRenderer.setOnViewChanged(() -> runOnUiThread(() ->
++                resetZoom.setVisibility(csmRenderer.isZoomedIn() ? View.VISIBLE : View.GONE)));
++            rootView.post(() -> rootView.addView(resetZoom, lp));
 +        }
          touchpadView.setFourFingersTapCallback(() -> {
              if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
          });
-@@ -716,7 +734,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -716,7 +754,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      private void updateCursorVisibility() {
          ControlsProfile profile = inputControlsView.getProfile();
@@ -1237,7 +1257,7 @@ index 18acd68..2365534 100644
      }
  
      private void extractGraphicsDriverFiles() {
-@@ -987,6 +1006,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -987,6 +1026,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
  
@@ -1273,10 +1293,10 @@ index b503fc0..8700402 100644
          }
          else intent = new Intent(Intent.ACTION_VIEW, Uri.parse(path));
 diff --git a/app/src/main/java/com/winlator/renderer/GLRenderer.java b/app/src/main/java/com/winlator/renderer/GLRenderer.java
-index b144c9f..2ded8c7 100644
+index b144c9f..aec27de 100644
 --- a/app/src/main/java/com/winlator/renderer/GLRenderer.java
 +++ b/app/src/main/java/com/winlator/renderer/GLRenderer.java
-@@ -60,6 +60,10 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
+@@ -60,6 +60,12 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
      private int cursorForeColor = 0x000000;
      private boolean screenOffsetYRelativeToCursor = false;
      private float magnifierZoom = 1.0f;
@@ -1284,10 +1304,12 @@ index b144c9f..2ded8c7 100644
 +    private volatile boolean customView = false;
 +    private volatile boolean userZoomed = false;
 +    private volatile float viewZoom = 1.0f, viewPanX = 0, viewPanY = 0;
++    private volatile float fitZoom = 1.0f, fitPanX = 0, fitPanY = 0;
++    private volatile Runnable onViewChanged;
      protected short surfaceWidth;
      protected short surfaceHeight;
      public final EffectComposer effectComposer = new EffectComposer(this);
-@@ -144,7 +148,8 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
+@@ -144,7 +150,8 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
              pointerY = Mathf.clamp(xServer.pointer.getY() * magnifierZoom - offsetY, 0, xServer.screenInfo.height * scaleY);
          }
  
@@ -1297,11 +1319,11 @@ index b144c9f..2ded8c7 100644
  
          renderWindows();
          if (cursorVisible) renderCursor();
-@@ -288,9 +293,56 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
+@@ -288,9 +295,69 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
          try (XLock lock = xServer.lock(XServer.Lockable.WINDOW_MANAGER, XServer.Lockable.DRAWABLE_MANAGER)) {
              renderableWindows.clear();
              collectRenderableWindows(xServer.windowManager.rootWindow, xServer.windowManager.rootWindow.getX(), xServer.windowManager.rootWindow.getY());
-+            if (customView && !userZoomed) fitToLargestWindow();
++            if (customView) fitToLargestWindow();
          }
      }
  
@@ -1318,20 +1340,32 @@ index b144c9f..2ded8c7 100644
 +    /** Set zoom and pan (in zoomed screen units), clamped so the view never leaves the X screen. */
 +    public void setView(float zoom, float panX, float panY, boolean byUser) {
 +        float w = xServer.screenInfo.width, h = xServer.screenInfo.height;
-+        zoom = Mathf.clamp(zoom, 1.0f, 4.0f);
++        zoom = Mathf.clamp(zoom, Math.max(1.0f, fitZoom), 4.0f);
 +        viewZoom = zoom;
 +        // allow up to half a screen of empty border, so a game window narrower than the phone can sit centred
 +        viewPanX = Mathf.clamp(panX, -w * 0.5f, w * zoom - w * 0.5f);
 +        viewPanY = Mathf.clamp(panY, -h * 0.5f, h * zoom - h * 0.5f);
 +        if (byUser) userZoomed = true;
 +        xServerView.requestRender();
++        Runnable r = onViewChanged;
++        if (r != null) r.run();
++    }
++
++    public void setOnViewChanged(Runnable onViewChanged) { this.onViewChanged = onViewChanged; }
++
++    /** True while the user has zoomed in beyond the fitted game window. */
++    public boolean isZoomedIn() { return userZoomed; }
++
++    /** After a pinch: if the user zoomed (almost) all the way out, snap back to the whole game window. */
++    public void snapIfNearFit() {
++        if (userZoomed && viewZoom <= fitZoom * 1.12f) resetView();
 +    }
 +
 +    /** Back to "whole game window fills the screen". */
 +    public void resetView() {
 +        userZoomed = false;
++        setView(fitZoom, fitPanX, fitPanY, false);
 +        xServerView.queueEvent(this::updateScene);
-+        xServerView.requestRender();
 +    }
 +
 +    private void fitToLargestWindow() {
@@ -1348,22 +1382,23 @@ index b144c9f..2ded8c7 100644
 +        float zoom = Mathf.clamp(Math.min(w / ww, h / wh), 1.0f, 4.0f);
 +        float panX = (best.rootX + ww * 0.5f) * zoom - w * 0.5f;
 +        float panY = (best.rootY + wh * 0.5f) * zoom - h * 0.5f;
-+        setView(zoom, panX, panY, false);
++        fitZoom = zoom; fitPanX = panX; fitPanY = panY;
++        if (!userZoomed) setView(zoom, panX, panY, false);
 +    }
 +
      private void collectRenderableWindows(Window window, int x, int y) {
          if (!window.isRenderable()) return;
          if (window != xServer.windowManager.rootWindow && window.attributes.isViewable()) {
-@@ -343,6 +395,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
+@@ -343,6 +410,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
              if (renderableWindow.content == window.getContent()) {
                  renderableWindow.rootX = window.getRootX();
                  renderableWindow.rootY = window.getRootY();
-+                if (customView && !userZoomed) fitToLargestWindow();
++                if (customView) fitToLargestWindow();
                  break;
              }
          }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..2ea37b7 100644
+index 89dd3fe..5b6a8f4 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -4,6 +4,7 @@ import android.content.Context;
@@ -1519,7 +1554,7 @@ index 89dd3fe..2ea37b7 100644
          boolean skipPointerMove = false;
  
          Finger finger2 = numFingers == 2 ? findSecondFinger(finger1) : null;
-@@ -351,6 +435,136 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -351,6 +435,137 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          return moveCursorToTouchpoint;
      }
  
@@ -1610,6 +1645,7 @@ index 89dd3fe..2ea37b7 100644
 +                return true;
 +            }
 +            if (pinchActive || threeFingers) {
++                if (pinchActive && pinchStarted && r != null) r.snapIfNearFit();
 +                pinchStarted = false;
 +                if (numFingers <= 1) { dtState = DT_IDLE; pinchActive = false; threeFingers = false; }
 +                releasePointerButtonLeft(finger);
