@@ -89,6 +89,12 @@ jobs:
           ls -la CSM-Mobile.apk
           sha256sum CSM-Mobile.apk
           rm -f "$RUNNER_TEMP/csm.keystore"
+          VC=$("$BT/aapt2" dump badging CSM-Mobile.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          VN=$("$BT/aapt2" dump badging CSM-Mobile.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          SZ=$(stat -c %s CSM-Mobile.apk)
+          [ -n "$VC" ] && [ -n "$VN" ] || { echo "versionCode/versionName not found"; exit 1; }
+          printf '{"versionCode":%s,"versionName":"%s","size":%s}\n' "$VC" "$VN" "$SZ" > version.json
+          cat version.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -100,4 +106,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest -y --cleanup-tag || true
-          gh release create latest CSM-Mobile.apk -t "CSM Mobile (build ${{ github.run_number }})" -n "Automaticky sestaveno z commitu ${{ github.sha }}"
+          gh release create latest CSM-Mobile.apk version.json -t "CSM Mobile (build ${{ github.run_number }})" -n "Automaticky sestaveno z commitu ${{ github.sha }}"

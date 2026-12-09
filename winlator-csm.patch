@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..28f4c73 100644
+index 5a2f248..a0b39d9 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..28f4c73 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 39
-+        versionName "0.7-test"
++        versionCode 40
++        versionName "0.8-test"
      }
  
      buildTypes {
@@ -38,11 +38,14 @@ index 5a2f248..28f4c73 100644
          checkReleaseBuilds false
      }
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 1262c0d..db8f0b6 100644
+index 1262c0d..95af3b7 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
-@@ -7,8 +7,6 @@
+@@ -5,10 +5,9 @@
+         android:required="true" />
+ 
      <uses-permission android:name="android.permission.INTERNET"/>
++    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
      <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
 -    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
@@ -50,7 +53,7 @@ index 1262c0d..db8f0b6 100644
      <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
      <uses-permission android:name="android.permission.VIBRATE"/>
      <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-@@ -17,7 +15,7 @@
+@@ -17,7 +16,7 @@
      <uses-permission android:name="android.permission.WAKE_LOCK" />
  
      <application
@@ -59,7 +62,7 @@ index 1262c0d..db8f0b6 100644
          android:appCategory="game"
          android:isGame="true"
          android:extractNativeLibs="true"
-@@ -64,7 +62,7 @@
+@@ -64,7 +63,7 @@
  
          <provider
              android:name="androidx.core.content.FileProvider"
@@ -935,10 +938,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..fcdbb0e
+index 0000000..1689f4c
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,255 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1017,6 +1020,7 @@ index 0000000..fcdbb0e
 +        PreferenceManager.getDefaultSharedPreferences(activity).edit()
 +            .putBoolean("move_cursor_to_touchpoint", true).putBoolean("use_android_clipboard_on_wine", false).apply();
 +        alternate = PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("csm_alternate_graphics", false);
++        checkForUpdate();
 +        final String crashReport = CsmCrashLog.lastCrash(activity);
 +        if (crashReport != null) {
 +            message.setText("Hra minule spadla.\nZkopíruj hlášení a pošli ho do chatu.");
@@ -1050,6 +1054,45 @@ index 0000000..fcdbb0e
 +        int width = shortSide <= 0 ? 1280 : Math.round(height * (float)longSide / shortSide / 8f) * 8;
 +        width = Math.max(1280, Math.min(1920, width));
 +        return width + "x" + height;
++    }
++
++    private void checkForUpdate() {
++        new Thread(() -> {
++            final CsmUpdater.Info info = CsmUpdater.check(activity);
++            if (info == null) return;
++            activity.runOnUiThread(() -> {
++                if (activity.isFinishing() || activity.isDestroyed()) return;
++                final Button update = new Button(activity);
++                update.setText("AKTUALIZOVAT NA " + info.versionName);
++                update.setOnClickListener(v -> {
++                    update.setEnabled(false);
++                    new Thread(() -> {
++                        try {
++                            java.io.File apk = new java.io.File(new java.io.File(activity.getFilesDir(), "update"), "CSM-Mobile.apk");
++                            if (!(info.size > 0 && apk.isFile() && apk.length() == info.size))
++                                apk = CsmUpdater.download(activity, info, this::update);
++                            final java.io.File ready = apk;
++                            activity.runOnUiThread(() -> {
++                                bar.setVisibility(View.INVISIBLE);
++                                update.setEnabled(true);
++                                if (CsmUpdater.install(activity, ready)) {
++                                    message.setText("Potvrď instalaci. Hra i uložené pozice zůstanou.");
++                                } else {
++                                    message.setText("Povol pro CSM 25 „Instalovat neznámé aplikace“,\nvrať se sem a klikni znovu na AKTUALIZOVAT.");
++                                }
++                            });
++                        } catch (Exception e) {
++                            activity.runOnUiThread(() -> {
++                                bar.setVisibility(View.INVISIBLE);
++                                update.setEnabled(true);
++                                message.setText("Aktualizace se nepovedla:\n" + e.getMessage());
++                            });
++                        }
++                    }, "csm-update").start();
++                });
++                layout.addView(update, layout.indexOfChild(start), new LinearLayout.LayoutParams(dp(260), dp(52)));
++            });
++        }, "csm-update-check").start();
 +    }
 +
 +    private int dp(int px) { return Math.round(px * activity.getResources().getDisplayMetrics().density); }
@@ -1152,6 +1195,140 @@ index 0000000..fcdbb0e
 +                });
 +            } catch (Exception e) { fail(e); }
 +        });
++    }
++}
+diff --git a/app/src/main/java/com/winlator/CsmUpdater.java b/app/src/main/java/com/winlator/CsmUpdater.java
+new file mode 100644
+index 0000000..dc63a8f
+--- /dev/null
++++ b/app/src/main/java/com/winlator/CsmUpdater.java
+@@ -0,0 +1,128 @@
++package com.winlator;
++
++import android.app.Activity;
++import android.content.Intent;
++import android.content.pm.PackageInfo;
++import android.net.Uri;
++import android.os.Build;
++import android.provider.Settings;
++
++import androidx.core.content.FileProvider;
++
++import org.json.JSONObject;
++
++import java.io.BufferedInputStream;
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++
++/** Checks the public GitHub release for a newer APK, downloads it and opens the system installer. */
++final class CsmUpdater {
++    static final String BASE = "https://github.com/zaoo-star/CSM25-Mobile/releases/download/latest/";
++    private static final long MAX_APK = 600_000_000L;
++
++    static final class Info {
++        final int versionCode;
++        final String versionName;
++        final long size;
++        Info(int versionCode, String versionName, long size) {
++            this.versionCode = versionCode; this.versionName = versionName; this.size = size;
++        }
++    }
++
++    interface Progress { void update(String label, int percent); }
++
++    private CsmUpdater() {}
++
++    static int installedVersion(Activity activity) {
++        try {
++            PackageInfo p = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
++            return p.versionCode;
++        } catch (Exception e) { return Integer.MAX_VALUE; }
++    }
++
++    /** @return info about a newer version, or null when up to date or offline. Call off the UI thread. */
++    static Info check(Activity activity) {
++        try {
++            HttpURLConnection con = open(BASE + "version.json");
++            try {
++                if (con.getResponseCode() != 200) return null;
++                ByteArrayOutputStream text = new ByteArrayOutputStream();
++                try (InputStream in = con.getInputStream()) {
++                    byte[] buf = new byte[4096];
++                    for (int n; (n = in.read(buf)) != -1;) {
++                        text.write(buf, 0, n);
++                        if (text.size() > 65536) return null;
++                    }
++                }
++                JSONObject json = new JSONObject(new String(text.toByteArray(), StandardCharsets.UTF_8));
++                Info info = new Info(json.getInt("versionCode"), json.optString("versionName", "?"), json.optLong("size", -1));
++                return info.versionCode > installedVersion(activity) ? info : null;
++            } finally { con.disconnect(); }
++        } catch (Exception e) {
++            return null;
++        }
++    }
++
++    /** Downloads the new APK into the app's files dir. Call off the UI thread. */
++    static File download(Activity activity, Info info, Progress progress) throws IOException {
++        File dir = new File(activity.getFilesDir(), "update");
++        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Nelze vytvořit složku pro aktualizaci.");
++        File apk = new File(dir, "CSM-Mobile.apk");
++        apk.delete();
++        HttpURLConnection con = open(BASE + "CSM-Mobile.apk");
++        try {
++            if (con.getResponseCode() != 200) throw new IOException("Server vrátil HTTP " + con.getResponseCode() + ".");
++            long total = con.getContentLengthLong();
++            if (total <= 0) total = info.size;
++            long count = 0;
++            int last = -1;
++            try (InputStream in = new BufferedInputStream(con.getInputStream());
++                 OutputStream out = new FileOutputStream(apk)) {
++                byte[] buf = new byte[128 * 1024];
++                for (int n; (n = in.read(buf)) != -1;) {
++                    count += n;
++                    if (count > MAX_APK) throw new IOException("Soubor aktualizace je podezřele velký.");
++                    out.write(buf, 0, n);
++                    int pc = total > 0 ? (int)(100L * count / total) : -1;
++                    if (pc != last) { last = pc; progress.update("Stahuji aktualizaci " + info.versionName + "…", pc); }
++                }
++            }
++            if (info.size > 0 && count != info.size) {
++                apk.delete();
++                throw new IOException("Aktualizace se nestáhla celá, zkus to znovu.");
++            }
++        } finally { con.disconnect(); }
++        return apk;
++    }
++
++    /** @return false when the user first has to allow installing apps from this app (settings were opened). */
++    static boolean install(Activity activity, File apk) {
++        if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
++            Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
++            activity.startActivity(settings);
++            return false;
++        }
++        Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".FileProvider", apk);
++        Intent intent = new Intent(Intent.ACTION_VIEW);
++        intent.setDataAndType(uri, "application/vnd.android.package-archive");
++        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
++        activity.startActivity(intent);
++        return true;
++    }
++
++    private static HttpURLConnection open(String url) throws IOException {
++        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
++        con.setInstanceFollowRedirects(true);
++        con.setConnectTimeout(15000);
++        con.setReadTimeout(30000);
++        con.setRequestProperty("User-Agent", "CSM-Mobile-updater");
++        return con;
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/MainActivity.java b/app/src/main/java/com/winlator/MainActivity.java

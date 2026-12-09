@@ -18,7 +18,7 @@ Potřebuješ telefon s Androidem 8 nebo novějším a 64bit procesorem (ARM64, t
 
 Hra **není** součástí APK. Appka stahuje pouze originální instalačku od autorů CSM.
 
-Aktualizace appky se instalují přes starou verzi, hra i uložené pozice zůstanou.
+Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku novější verze, a nabídne tlačítko **AKTUALIZOVAT**. Napoprvé povol „Instalovat neznámé aplikace“ pro CSM 25. Hra i uložené pozice při aktualizaci zůstanou.
 
 ## Ovládání
 
