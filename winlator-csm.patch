@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..1617065 100644
+index 5a2f248..e5ef277 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..1617065 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 41
-+        versionName "0.9-test"
++        versionCode 42
++        versionName "0.10-test"
      }
  
      buildTypes {
@@ -938,7 +938,7 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..12fe2db
+index 0000000..7b1d49b
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
 @@ -0,0 +1,257 @@
@@ -1181,8 +1181,8 @@ index 0000000..12fe2db
 +                    part.delete();
 +                }
 +                c.setGraphicsDriver(alternate ? "vortek,gladio" : "vortek,virgl");
-+                // Delphi 5 game: exact x87 maths and strict memory ordering matter more than speed
-+                c.setBox64Preset(com.winlator.box64.Box64Preset.STABILITY);
++                // Delphi 5 game: keep exact x87 maths (FASTROUND 0, X87DOUBLE 1) but translate code in big blocks for speed
++                c.setBox64Preset(com.winlator.box64.Box64Preset.INTERMEDIATE);
 +                c.saveData();
 +                PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean("csm_alternate_graphics", alternate).apply();
 +                update("Spouštím CSM…", -1);
