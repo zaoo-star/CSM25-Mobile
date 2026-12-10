@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..e5ef277 100644
+index 5a2f248..84173ef 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..e5ef277 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 42
-+        versionName "0.10-test"
++        versionCode 43
++        versionName "0.11-test"
      }
  
      buildTypes {
@@ -938,10 +938,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..7b1d49b
+index 0000000..658a722
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,276 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1015,6 +1015,19 @@ index 0000000..7b1d49b
 +        alternative.setOnClickListener(v -> { alternate = !alternate; boot(); });
 +        alternative.setVisibility(View.GONE);
 +        layout.addView(alternative, new LinearLayout.LayoutParams(dp(260),dp(48)));
++        final android.widget.Switch fast = new android.widget.Switch(activity);
++        fast.setText("Rychlý režim  ");
++        fast.setTextColor(0xffe8f5e9);
++        fast.setTextSize(15);
++        fast.setChecked(PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("csm_fast", true));
++        fast.setOnCheckedChangeListener((b, on) -> {
++            PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean("csm_fast", on).apply();
++            message.setText(on ? "Rychlý režim zapnutý. Kdyby hra padala, vypni ho."
++                               : "Bezpečný režim: pomalejší, ale nejstabilnější.");
++        });
++        LinearLayout.LayoutParams fastLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
++        fastLp.topMargin = dp(6);
++        layout.addView(fast, fastLp);
 +        title("Neoficiální balíček pro test • zachovává originální hru", 12, 0xffafc6b6, 0, false);
 +        activity.setContentView(layout);
 +        PreferenceManager.getDefaultSharedPreferences(activity).edit()
@@ -1023,7 +1036,7 @@ index 0000000..7b1d49b
 +        checkForUpdate();
 +        final String crashReport = CsmCrashLog.lastCrash(activity);
 +        if (crashReport != null) {
-+            message.setText("Hra minule spadla.\nZkopíruj hlášení a pošli ho do chatu.");
++            message.setText("Hra minule spadla. Zkopíruj hlášení a pošli ho.\nKdyž se to opakuje, vypni Rychlý režim.");
 +            Button copy = new Button(activity);
 +            copy.setText("ZKOPÍROVAT HLÁŠENÍ O CHYBĚ");
 +            copy.setOnClickListener(v -> {
@@ -1181,8 +1194,14 @@ index 0000000..7b1d49b
 +                    part.delete();
 +                }
 +                c.setGraphicsDriver(alternate ? "vortek,gladio" : "vortek,virgl");
-+                // Delphi 5 game: keep exact x87 maths (FASTROUND 0, X87DOUBLE 1) but translate code in big blocks for speed
-+                c.setBox64Preset(com.winlator.box64.Box64Preset.INTERMEDIATE);
++                // Delphi 5 game: always keep exact x87 maths (FASTROUND 0, X87DOUBLE 1).
++                // Fast mode: bigger translated blocks, fewer flag checks, no optional Wine services at startup.
++                boolean fastMode = PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("csm_fast", true);
++                c.setBox64Preset(fastMode ? com.winlator.box64.Box64Preset.INTERMEDIATE : com.winlator.box64.Box64Preset.STABILITY);
++                c.setStartupSelection(fastMode ? Container.STARTUP_SELECTION_AGGRESSIVE : Container.STARTUP_SELECTION_ESSENTIAL);
++                c.setEnvVars(Container.DEFAULT_ENV_VARS + (fastMode
++                    ? " BOX64_DYNAREC_BIGBLOCK=3 BOX64_DYNAREC_SAFEFLAGS=1 BOX64_DYNAREC_WEAKBARRIER=2 BOX64_DYNAREC_FASTNAN=1"
++                    : ""));
 +                c.saveData();
 +                PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean("csm_alternate_graphics", alternate).apply();
 +                update("Spouštím CSM…", -1);
@@ -1579,7 +1598,7 @@ index b144c9f..4bbfb5f 100644
              }
          }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..5b6a8f4 100644
+index 89dd3fe..fa4d208 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -4,6 +4,7 @@ import android.content.Context;
@@ -1600,7 +1619,7 @@ index 89dd3fe..5b6a8f4 100644
 +    private static final int DT_SLOP = 14;
 +    private static final int DT_DRAG_DELAY_MS = 280;
 +    private static final int DT_RIGHT_CLICK_MS = 600;
-+    private static final int DT_SCROLL_STEP = 36;
++    private static final int DT_SCROLL_STEP = 28;
 +    private boolean directTouch = false;
 +    private int dtState = DT_IDLE;
 +    private Finger dtFinger;
