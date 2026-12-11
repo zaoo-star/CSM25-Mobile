@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..e9413ef 100644
+index 5a2f248..799b378 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..e9413ef 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 57
-+        versionName "0.25-test"
++        versionCode 58
++        versionName "0.26-test"
      }
  
      buildTypes {
@@ -649,17 +649,17 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..e1dc1fa
+index 0000000..79865bd
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.25-test (zamykani)
++CSM Mobile 0.26-test (auto stazeni CSM 27)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
-index 0000000..7049a67
+index 0000000..40ca2e1
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/Csm27.java
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,282 @@
 +package com.winlator;
 +
 +import android.app.Activity;
@@ -765,6 +765,10 @@ index 0000000..7049a67
 +
 +    /** Copies the installer into the app, checks it and returns a short note for the player. */
 +    static String importInstaller(Activity activity, InputStream source, long expectedSize, Progress progress) throws Exception {
++        return importInstaller(activity, source, expectedSize, progress, "Načítám instalačku CSM 27…");
++    }
++
++    static String importInstaller(Activity activity, InputStream source, long expectedSize, Progress progress, String label) throws Exception {
 +        File target = stored(activity);
 +        File part = new File(activity.getFilesDir(), INSTALLER + ".part");
 +        part.delete();
@@ -787,7 +791,7 @@ index 0000000..7049a67
 +                out.write(buf, 0, n);
 +                long total = expectedSize > 0 ? expectedSize : KNOWN_SIZE;
 +                int pc = (int)Math.min(100, 100L * count / total);
-+                if (pc != last) { last = pc; progress.update("Načítám instalačku CSM 27…", pc); }
++                if (pc != last) { last = pc; progress.update(label, pc); }
 +            }
 +        }
 +        String hash = hex(sha.digest());
@@ -802,6 +806,103 @@ index 0000000..7049a67
 +        if (target.exists() && !target.delete()) throw new IOException("Nejde přepsat starou instalačku.");
 +        if (!part.renameTo(target)) throw new IOException("Instalačku nejde uložit.");
 +        return known ? "Instalačka ověřená (oficiální CSM 27)." : "Instalačka je jiná verze CSM 27, než znám – zkusím ji.";
++    }
++
++    /** Transfer handle of csm27_install.exe on transfer.it, used when csmweb.net cannot be asked. */
++    static final String FALLBACK_TRANSFER = "DayE5Ak03RzZ";
++    private static final String MEGA_API = "https://bt7.api.mega.co.nz/cs";
++
++    /**
++     * Downloads the official installer by itself: csmweb.net points to a transfer.it share,
++     * transfer.it runs on MEGA, so the app asks the MEGA API for the file and its key
++     * and decrypts the download (AES-CTR) on the fly, like the transfer.it page does in a browser.
++     */
++    static String download(Activity activity, Progress progress) throws Exception {
++        progress.update("Hledám instalačku CSM 27 na csmweb.net…", -1);
++        String xh = transferHandle();
++        org.json.JSONObject file = null;
++        org.json.JSONArray nodes = megaApi(xh, new org.json.JSONObject().put("a", "f").put("c", 1).put("r", 1), 1)
++            .getJSONObject(0).getJSONArray("f");
++        for (int i = 0; i < nodes.length(); i++) {
++            org.json.JSONObject n = nodes.getJSONObject(i);
++            if (n.optInt("t", -1) == 0 && (file == null || n.optLong("s") > file.optLong("s"))) file = n;
++        }
++        if (file == null) throw new IOException("Na transfer.it není žádný soubor.");
++        org.json.JSONObject g = megaApi(xh, new org.json.JSONObject().put("a", "g").put("n", file.getString("h"))
++            .put("g", 1).put("ssl", 1), 2).getJSONObject(0);
++        String url = g.optString("g", "");
++        long size = g.optLong("s", file.optLong("s", -1));
++        if (url.isEmpty()) throw new IOException("Server nedal adresu ke stažení.");
++        byte[] k = android.util.Base64.decode(file.getString("k"), android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
++        if (k.length != 32) throw new IOException("Neznámý formát klíče souboru.");
++        byte[] aes = new byte[16], iv = new byte[16];
++        for (int i = 0; i < 16; i++) aes[i] = (byte)(k[i] ^ k[i + 16]);
++        System.arraycopy(k, 16, iv, 0, 8);
++        javax.crypto.Cipher cipher = javax.crypto.Cipher.getInstance("AES/CTR/NoPadding");
++        cipher.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(aes, "AES"), new javax.crypto.spec.IvParameterSpec(iv));
++        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
++        c.setConnectTimeout(30000);
++        c.setReadTimeout(60000);
++        if (c.getResponseCode() != 200) throw new IOException("Stahování selhalo (HTTP " + c.getResponseCode() + ").");
++        InputStream in = new javax.crypto.CipherInputStream(new java.io.BufferedInputStream(c.getInputStream(), 1 << 20), cipher);
++        try {
++            return importInstaller(activity, in, size, progress, "Stahuji instalačku CSM 27 (392 MB)…");
++        } finally { c.disconnect(); }
++    }
++
++    /** csmweb.net's download link leads to transfer.it/t/<handle>; read the handle, fall back to the known one. */
++    private static String transferHandle() {
++        try {
++            String url = DOWNLOAD_PAGE;
++            for (int hop = 0; hop < 5; hop++) {
++                java.util.regex.Matcher m = java.util.regex.Pattern.compile("transfer\\.it/t/([A-Za-z0-9_-]{8,16})").matcher(url);
++                if (m.find()) return m.group(1);
++                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
++                c.setInstanceFollowRedirects(false);
++                c.setConnectTimeout(15000);
++                c.setReadTimeout(15000);
++                int code = c.getResponseCode();
++                String loc = c.getHeaderField("Location");
++                if (code / 100 == 3 && loc != null) { url = new java.net.URL(new java.net.URL(url), loc).toString(); c.disconnect(); continue; }
++                StringBuilder body = new StringBuilder();
++                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
++                    for (String line; (line = r.readLine()) != null && body.length() < 300_000;) body.append(line).append('\n');
++                }
++                c.disconnect();
++                m = java.util.regex.Pattern.compile("transfer\\.it/t/([A-Za-z0-9_-]{8,16})").matcher(body);
++                if (m.find()) return m.group(1);
++                break;
++            }
++        } catch (Exception e) {
++            android.util.Log.w("CSM", "csmweb.net download link not readable, using the known transfer", e);
++        }
++        return FALLBACK_TRANSFER;
++    }
++
++    private static org.json.JSONArray megaApi(String xh, org.json.JSONObject cmd, int id) throws Exception {
++        for (int attempt = 0; ; attempt++) {
++            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(MEGA_API + "?id=" + id + "&x=" + xh).openConnection();
++            c.setRequestMethod("POST");
++            c.setDoOutput(true);
++            c.setConnectTimeout(20000);
++            c.setReadTimeout(30000);
++            c.setRequestProperty("Content-Type", "application/json");
++            try (OutputStream out = c.getOutputStream()) { out.write(new org.json.JSONArray().put(cmd).toString().getBytes("UTF-8")); }
++            StringBuilder body = new StringBuilder();
++            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
++                for (String line; (line = r.readLine()) != null;) body.append(line);
++            } finally { c.disconnect(); }
++            String t = body.toString().trim();
++            Object v = new org.json.JSONTokener(t).nextValue();
++            int err = 0;
++            if (v instanceof Number) err = ((Number) v).intValue();
++            else if (v instanceof org.json.JSONArray && ((org.json.JSONArray) v).length() == 1 && ((org.json.JSONArray) v).get(0) instanceof Number)
++                err = ((org.json.JSONArray) v).getInt(0);
++            if (err == -3 && attempt < 4) { Thread.sleep(1000L * (attempt + 1)); continue; }
++            if (err < 0) throw new IOException("transfer.it/MEGA hlásí chybu " + err + (err == -9 || err == -2 ? " (odkaz už neplatí)" : ""));
++            if (!(v instanceof org.json.JSONArray)) throw new IOException("Neočekávaná odpověď serveru.");
++            return (org.json.JSONArray) v;
++        }
 +    }
 +
 +    /** Puts the installer on drive C: so Wine can run it. */
@@ -1315,10 +1416,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..7e6ff52
+index 0000000..8172ebf
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,477 @@
+@@ -0,0 +1,486 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1519,7 +1620,7 @@ index 0000000..7e6ff52
 +        ed25.setAlpha(is27() ? 0.45f : 1f);
 +        subtitle.setText(is27() ? "CSM 27  •  MOBILNÍ VERZE" : "CSM 25  •  MOBILNÍ VERZE");
 +        start.setText(is27() ? "SPUSTIT CSM 27" : "SPUSTIT CSM 25");
-+        message.setText(is27() ? "CSM 27 se instaluje z oficiální instalačky (392 MB)."
++        message.setText(is27() ? "První spuštění samo stáhne oficiální instalačku CSM 27 (392 MB) a nainstaluje hru."
 +                               : "První spuštění jednorázově stáhne 488 MB z oficiálního webu.");
 +        download27.setVisibility(View.GONE);
 +        pick27.setVisibility(View.GONE);
@@ -1700,10 +1801,19 @@ index 0000000..7e6ff52
 +                        boolean partial = Csm27.findExe(game27) != null;
 +                        File leftover = new File(drive, Csm27.INSTALLER);
 +                        if (!Csm27.stored(activity).isFile() && !leftover.isFile()) {
-+                            showInstallerSteps(partial
-+                                ? "Instalace CSM 27 z dřívější verze appky je neúplná (chybí část dat, proto hra hlásila „Invalid filename“).\nVyber instalačku znovu, doinstaluju to."
-+                                : "CSM 27 se stahuje přes prohlížeč:\n1) stáhni instalačku (na stránce „Download all“),\n2) vyber stažený soubor csm27_install.exe.");
-+                            return;
++                            // get the official installer by itself: from the Download folder, otherwise straight from csmweb.net
++                            if (drive.getUsableSpace() + (partial ? 1_000_000_000L : 0) < 3_500_000_000L)
++                                throw new java.io.IOException("Pro stažení a instalaci CSM 27 uvolni aspoň 3,5 GB.");
++                            try {
++                                File inDownloads = Csm27.inDownloads();
++                                if (inDownloads != null) Csm27.importInstaller(activity, new java.io.FileInputStream(inDownloads), inDownloads.length(), this::update);
++                                else Csm27.download(activity, this::update);
++                            } catch (Exception e) {
++                                Log.e("CSM", "CSM 27 installer download failed", e);
++                                showInstallerSteps("Instalačku se nepodařilo stáhnout automaticky:\n" + e.getMessage()
++                                    + "\nZkus SPUSTIT znovu, nebo ji stáhni v prohlížeči a vyber.");
++                                return;
++                            }
 +                        }
 +                        if (drive.getUsableSpace() + (partial ? 1_000_000_000L : 0) < 3_000_000_000L)
 +                            throw new java.io.IOException("Pro instalaci CSM 27 uvolni aspoň 3 GB.");
@@ -2564,7 +2674,7 @@ index b144c9f..4bbfb5f 100644
              }
          }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..481f33c 100644
+index 89dd3fe..5424960 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -4,6 +4,7 @@ import android.content.Context;
@@ -2638,7 +2748,7 @@ index 89dd3fe..481f33c 100644
 +        float mx = (f[0].sx + f[1].sx) * 0.5f, my = (f[0].sy + f[1].sy) * 0.5f;
 +        if (!pinchActive && Math.abs(d - pinchD0) < DT_SLOP && Math.hypot(mx - pinchMidX0, my - pinchMidY0) < DT_SLOP) return;
 +        pinchActive = true;
-+        float z = Mathf.clamp(pinchZoom0 * d / pinchD0, 1.0f, 4.0f);
++        float z = Mathf.clamp(pinchZoom0 * d / pinchD0, Math.min(1.0f, pinchZoom0), 4.0f);
 +        r.setView(z, pinchContentX * z - mx, pinchContentY * z - my, true);
 +    }
 +
@@ -2720,7 +2830,7 @@ index 89dd3fe..481f33c 100644
          boolean skipPointerMove = false;
  
          Finger finger2 = numFingers == 2 ? findSecondFinger(finger1) : null;
-@@ -351,6 +435,137 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -351,6 +435,140 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          return moveCursorToTouchpoint;
      }
  
@@ -2738,8 +2848,11 @@ index 89dd3fe..481f33c 100644
 +            removeCallbacks(dtLongPress);
 +            postDelayed(dtLongPress, DT_GRAB_MS);
 +        }
-+        else if (dtState == DT_PENDING || dtState == DT_IDLE || dtState == DT_MULTI) {
++        else if (dtState == DT_PENDING || dtState == DT_IDLE || dtState == DT_MULTI || dtState == DT_SCROLL || dtState == DT_DRAG) {
++            // a second finger always means zoom, even when the first one already started to scroll or drag
 +            removeCallbacks(dtLongPress);
++            if (dtState == DT_DRAG && xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT))
++                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
 +            if (dtState != DT_MULTI) { pinchActive = false; threeFingers = false; }
 +            dtState = DT_MULTI;
 +            if (numFingers == 2) pinchBegin();
