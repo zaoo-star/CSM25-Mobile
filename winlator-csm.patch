@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..73d6a52 100644
+index 5a2f248..6a68fca 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..73d6a52 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 49
-+        versionName "0.17-test"
++        versionCode 50
++        versionName "0.18-test"
      }
  
      buildTypes {
@@ -18386,7 +18386,7 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..c87db8d
+index 0000000..3a20902
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
 @@ -0,0 +1,463 @@
@@ -18667,7 +18667,7 @@ index 0000000..c87db8d
 +                    update.setEnabled(false);
 +                    new Thread(() -> {
 +                        try {
-+                            java.io.File apk = new java.io.File(new java.io.File(activity.getFilesDir(), "update"), "CSM-Mobile.apk");
++                            java.io.File apk = CsmUpdater.cached(activity, info);
 +                            if (!(info.size > 0 && apk.isFile() && apk.length() == info.size))
 +                                apk = CsmUpdater.download(activity, info, this::update);
 +                            final java.io.File ready = apk;
@@ -19123,10 +19123,10 @@ index 0000000..0261c25
 +}
 diff --git a/app/src/main/java/com/winlator/CsmUpdater.java b/app/src/main/java/com/winlator/CsmUpdater.java
 new file mode 100644
-index 0000000..dc63a8f
+index 0000000..03da9fc
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmUpdater.java
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,134 @@
 +package com.winlator;
 +
 +import android.app.Activity;
@@ -19203,8 +19203,10 @@ index 0000000..dc63a8f
 +    static File download(Activity activity, Info info, Progress progress) throws IOException {
 +        File dir = new File(activity.getFilesDir(), "update");
 +        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Nelze vytvořit složku pro aktualizaci.");
-+        File apk = new File(dir, "CSM-Mobile.apk");
-+        apk.delete();
++        // one file per version: never reuse an APK of another version just because the size matches
++        File apk = cached(activity, info);
++        File[] old = dir.listFiles();
++        if (old != null) for (File f : old) f.delete();
 +        HttpURLConnection con = open(BASE + "CSM-Mobile.apk");
 +        try {
 +            if (con.getResponseCode() != 200) throw new IOException("Server vrátil HTTP " + con.getResponseCode() + ".");
@@ -19229,6 +19231,10 @@ index 0000000..dc63a8f
 +            }
 +        } finally { con.disconnect(); }
 +        return apk;
++    }
++
++    static File cached(Activity activity, Info info) {
++        return new File(new File(activity.getFilesDir(), "update"), "CSM-Mobile-" + info.versionCode + ".apk");
 +    }
 +
 +    /** @return false when the user first has to allow installing apps from this app (settings were opened). */
