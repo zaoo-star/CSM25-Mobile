@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..13220f3 100644
+index 5a2f248..0078e94 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..13220f3 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 54
-+        versionName "0.22-test"
++        versionCode 55
++        versionName "0.23-test"
      }
  
      buildTypes {
@@ -640,57 +640,17 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..450339a
+index 0000000..3d61b2b
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
-@@ -0,0 +1,41 @@
-+CSM Mobile 0.22-test
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
-+Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
+@@ -0,0 +1 @@
++CSM Mobile 0.23-test
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
-index 0000000..04cd8f6
+index 0000000..7049a67
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/Csm27.java
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,181 @@
 +package com.winlator;
 +
 +import android.app.Activity;
@@ -715,8 +675,17 @@ index 0000000..04cd8f6
 +    static final String DOWNLOAD_PAGE = "https://www.csmweb.net/download.php?type=csm27_1";
 +    static final String GAME_DIR = "CSM27";
 +    static final String INSTALLER = "csm27_install.exe";
-+    /** Silent Inno Setup install into C:\CSM27 (double backslash survives any unescaping, Windows accepts it). */
-+    static final String INSTALL_ARGS = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /SP- /DIR=C:\\\\CSM27";
++    /**
++     * Inno Setup install into C:\CSM27 with only the progress window (no questions).
++     * Passed to csm_helper.exe through C:\csm_helper.cfg, so no command line unescaping happens.
++     */
++    static final String INSTALL_ARGS = "/SILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /SP- /NOCANCEL /DIR=C:\\CSM27";
++    /** Written by the app once the installer finished with code 0 and the game files are there. */
++    static final String MARKER = "csm-mobil-instalace-ok.txt";
++    /** Opened by CSM 27 at start; missing = install did not finish (0.22 report: "Invalid filename"). */
++    static final String KEY_FILE = "update/repre/zeme.csm";
++    /** Written by csm_helper.exe when the installer exits. */
++    static final String EXIT_FILE = "csm_exit.txt";
 +    /** csm27_install.exe from csmweb.net, 11. 12. 2026. */
 +    static final String KNOWN_SHA256 = "2b42680eedc83a3503b7326e460ef4a35057c701efba3aa5925f0905fd8f7aa5";
 +    static final long KNOWN_SIZE = 410546891L;
@@ -742,6 +711,41 @@ index 0000000..04cd8f6
 +            if (fallback == null && (n.contains("soccer") || n.contains("csm"))) fallback = f;
 +        }
 +        return fallback;
++    }
++
++    /** True only for an install that finished and was checked (older app versions could stop it half way). */
++    static boolean installed(File gameDir) {
++        return findExe(gameDir) != null && new File(gameDir, MARKER).isFile();
++    }
++
++    /** Checks the installer's result; writes the marker and returns null when the game is complete, otherwise the reason. */
++    static String finishInstall(File driveC, File gameDir) {
++        File exitFile = new File(driveC, EXIT_FILE);
++        String code = null;
++        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(exitFile))) {
++            code = r.readLine();
++        } catch (IOException ignored) {}
++        if (code != null) code = code.trim();
++        int files = countFiles(gameDir);
++        boolean exe = findExe(gameDir) != null;
++        boolean key = new File(gameDir, KEY_FILE).isFile();
++        if ("0".equals(code) && exe && key) {
++            try (OutputStream out = new FileOutputStream(new File(gameDir, MARKER))) {
++                out.write(("CSM 27 nainstalováno, souborů: " + files + "\n").getBytes("UTF-8"));
++            } catch (IOException e) { return "Nejde zapsat značku instalace: " + e.getMessage(); }
++            exitFile.delete();
++            return null;
++        }
++        return "Instalace se nedokončila (kód instalačky: " + (code == null ? "žádný" : code)
++            + ", souborů: " + files + ", hra: " + (exe ? "ano" : "ne") + ", data: " + (key ? "ano" : "ne") + ").";
++    }
++
++    static int countFiles(File dir) {
++        File[] list = dir.listFiles();
++        if (list == null) return 0;
++        int n = 0;
++        for (File f : list) n += f.isDirectory() ? countFiles(f) : 1;
++        return n;
 +    }
 +
 +    /** The installer in the public Download folder, if the app may read it directly. */
@@ -794,8 +798,9 @@ index 0000000..04cd8f6
 +    /** Puts the installer on drive C: so Wine can run it. */
 +    static File placeInstaller(Activity activity, File driveC) throws IOException {
 +        File src = stored(activity);
-+        if (!src.isFile()) throw new IOException("Chybí instalačka CSM 27.");
 +        File dst = new File(driveC, INSTALLER);
++        if (!src.isFile() && dst.isFile()) return dst;   // left on C: by an install that did not finish
++        if (!src.isFile()) throw new IOException("Chybí instalačka CSM 27.");
 +        if (dst.exists()) dst.delete();
 +        if (src.renameTo(dst)) return dst;
 +        try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dst)) {
@@ -1301,10 +1306,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..4794a6c
+index 0000000..7e6ff52
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,459 @@
+@@ -0,0 +1,477 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1675,24 +1680,29 @@ index 0000000..4794a6c
 +                boolean install = false;
 +                if (is27()) {
 +                    File game27 = new File(drive, Csm27.GAME_DIR);
-+                    exe = Csm27.findExe(game27);
-+                    if (exe == null) {
-+                        boolean back = activity.getIntent().getBooleanExtra(EXTRA_INSTALL, false);
-+                        activity.getIntent().removeExtra(EXTRA_INSTALL);
-+                        if (!Csm27.stored(activity).isFile()) {
-+                            showInstallerSteps(back
-+                                ? "Instalace CSM 27 se nedokončila.\nStáhni instalačku znovu a vyber ji."
++                    boolean back = activity.getIntent().getBooleanExtra(EXTRA_INSTALL, false);
++                    activity.getIntent().removeExtra(EXTRA_INSTALL);
++                    String installError = back ? Csm27.finishInstall(drive, game27) : null;
++                    if (installError != null) {
++                        // no automatic retry (it would loop); SPUSTIT starts the installer again
++                        throw new java.io.IOException(installError + "\nKlikni na ZKUSIT ZNOVU a instalace proběhne znovu.");
++                    }
++                    if (!Csm27.installed(game27)) {
++                        boolean partial = Csm27.findExe(game27) != null;
++                        File leftover = new File(drive, Csm27.INSTALLER);
++                        if (!Csm27.stored(activity).isFile() && !leftover.isFile()) {
++                            showInstallerSteps(partial
++                                ? "Instalace CSM 27 z dřívější verze appky je neúplná (chybí část dat, proto hra hlásila „Invalid filename“).\nVyber instalačku znovu, doinstaluju to."
 +                                : "CSM 27 se stahuje přes prohlížeč:\n1) stáhni instalačku (na stránce „Download all“),\n2) vyber stažený soubor csm27_install.exe.");
 +                            return;
 +                        }
-+                        if (drive.getUsableSpace() < 3_000_000_000L)
++                        if (drive.getUsableSpace() + (partial ? 1_000_000_000L : 0) < 3_000_000_000L)
 +                            throw new java.io.IOException("Pro instalaci CSM 27 uvolni aspoň 3 GB.");
 +                        exe = Csm27.placeInstaller(activity, drive);
 +                        args = Csm27.INSTALL_ARGS;
 +                        install = true;
 +                    } else {
-+                        CsmAnsiNames.fix(exe.getParentFile());
-+                        CsmAnsiNames.describe(exe.getParentFile(), new File(activity.getFilesDir(), "csm-names.txt"));
++                        exe = Csm27.findExe(game27);
 +                        File leftover = new File(drive, Csm27.INSTALLER);
 +                        if (leftover.isFile()) leftover.delete();
 +                        Csm27.stored(activity).delete();
@@ -1721,24 +1731,29 @@ index 0000000..4794a6c
 +                c.setStartupSelection(Container.STARTUP_SELECTION_ESSENTIAL);
 +                // 0.15-0.17 tried LC_ALL=cs_CZ.UTF-8: Wine then quit at once without any output.
 +                // Czech file names are handled by CsmAnsiNames instead, Wine stays in English.
-+                c.setEnvVars(Container.DEFAULT_ENV_VARS + (is27()
-+                    ? " WINEDEBUG=fixme-all,err+all,+file"   // diagnosis of CSM 27 "Invalid filename"
-+                    : " WINEDEBUG=fixme-all,err+all"));
++                // 0.22 found the CSM 27 "Invalid filename" cause (missing data from a cut install), +file trace removed.
++                // The installer runs with all Wine logging off: 40 000 files, every log line slows it down.
++                c.setEnvVars(Container.DEFAULT_ENV_VARS + (install ? " WINEDEBUG=-all" : " WINEDEBUG=fixme-all,err+all"));
 +                c.saveData();
 +                PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean("csm_alternate_graphics", alternate).apply();
-+                update(install ? "Instaluji CSM 27… (pár minut, nic nemačkej)" : "Spouštím CSM…", -1);
++                update(install ? "Instaluji CSM 27… Uvidíš okno s průběhem, může to trvat dlouho. Nech telefon zapnutý." : "Spouštím CSM…", -1);
 +                android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
 +                boolean useHelper = !install && !prefs.getBoolean("csm_no_helper", false);
-+                prefs.edit().putBoolean("csm_last_helper", useHelper).apply();
-+                if (useHelper) {
++                if (!install) prefs.edit().putBoolean("csm_last_helper", useHelper).apply();
++                if (install) {
++                    // csm_helper.exe runs the installer, waits for it and writes its exit code to C:\csm_exit.txt
++                    copyHelper(drive);
++                    try (java.io.OutputStream out = new java.io.FileOutputStream(new File(drive, "csm_helper.cfg"))) {
++                        out.write(("C:\\" + exe.getName() + "\r\n" + args + "\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
++                    }
++                    new File(drive, Csm27.EXIT_FILE).delete();
++                    exe = new File(drive, "csm_helper.exe");
++                    args = "csm";
++                } else if (useHelper) {
 +                    // csm_helper.exe starts the game and tells the app when a text field gets the caret
 +                    String gameDir = exe.getParentFile().getName();
 +                    String winExe = "C:\\" + gameDir + "\\" + exe.getName();
-+                    try (java.io.InputStream in = activity.getAssets().open("csm_helper.exe");
-+                         java.io.OutputStream out = new java.io.FileOutputStream(new File(drive, "csm_helper.exe"))) {
-+                        byte[] buf = new byte[65536];
-+                        for (int n; (n = in.read(buf)) != -1;) out.write(buf, 0, n);
-+                    }
++                    copyHelper(drive);
 +                    try (java.io.OutputStream out = new java.io.FileOutputStream(new File(drive, "csm_helper.cfg"))) {
 +                        out.write((winExe + "\r\n-portable\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
 +                    }
@@ -1762,6 +1777,14 @@ index 0000000..4794a6c
 +                });
 +            } catch (Exception e) { fail(e); }
 +        });
++    }
++
++    private void copyHelper(File drive) throws java.io.IOException {
++        try (java.io.InputStream in = activity.getAssets().open("csm_helper.exe");
++             java.io.OutputStream out = new java.io.FileOutputStream(new File(drive, "csm_helper.exe"))) {
++            byte[] buf = new byte[65536];
++            for (int n; (n = in.read(buf)) != -1;) out.write(buf, 0, n);
++        }
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/CsmKeyboard.java b/app/src/main/java/com/winlator/CsmKeyboard.java
@@ -2206,7 +2229,7 @@ index dd126b1..5b8d94a 100644
              if (openFileCallback != null) {
                  openFileCallback.call(data.getData());
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..ddf7644 100644
+index 18acd68..fc1ef3f 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -115,6 +115,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -2225,7 +2248,7 @@ index 18acd68..ddf7644 100644
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false) && !getIntent().getBooleanExtra(CsmHome.EXTRA_INSTALL, false))
 +            CsmCrashLog.gameStarting(this);
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_INSTALL, false) && getIntent().hasExtra("exec_path"))
-+            watchCsmInstall(new File(new File(getIntent().getStringExtra("exec_path")).getParentFile(), Csm27.GAME_DIR));
++            watchCsmInstall(new File(getIntent().getStringExtra("exec_path")).getParentFile());
          AppUtils.hideSystemUI(this);
          AppUtils.keepScreenOn(this);
          setContentView(R.layout.xserver_display_activity);
@@ -2324,25 +2347,21 @@ index 18acd68..ddf7644 100644
      }
  
      private void extractGraphicsDriverFiles() {
-@@ -795,6 +854,41 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -795,6 +854,37 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
      }
  
 +    /** Inno Setup writes unins000.dat last; once it exists and stops growing the silent install is done. */
-+    private void watchCsmInstall(final File gameDir) {
++    /** Leaves the installer session once csm_helper.exe reports that the installer process has ended. */
++    private void watchCsmInstall(final File driveC) {
 +        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 +        final long started = System.currentTimeMillis();
-+        final long[] lastSize = {-1};
-+        final int[] stable = {0};
++        final File exitFile = new File(driveC, Csm27.EXIT_FILE);
 +        h.postDelayed(new Runnable() {
 +            @Override public void run() {
 +                if (isFinishing() || isDestroyed()) return;
-+                File done = new File(gameDir, "unins000.dat");
-+                long size = done.isFile() ? done.length() : -1;
-+                if (size > 0 && size == lastSize[0] && Csm27.findExe(gameDir) != null) stable[0]++;
-+                else stable[0] = 0;
-+                lastSize[0] = size;
-+                if (stable[0] >= 3 || System.currentTimeMillis() - started > 20 * 60 * 1000L) { exit(); return; }
++                // no short time limit any more: 0.13-0.22 stopped after 20 minutes and left CSM 27 half installed
++                if (exitFile.isFile() || System.currentTimeMillis() - started > 6 * 60 * 60 * 1000L) { exit(); return; }
 +                h.postDelayed(this, 2000);
 +            }
 +        }, 5000);
@@ -2366,7 +2385,7 @@ index 18acd68..ddf7644 100644
      @Override
      public boolean dispatchKeyEvent(KeyEvent event) {
          return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
-@@ -987,6 +1081,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -987,6 +1077,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
  
