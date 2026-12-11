@@ -3552,6 +3552,35 @@ index 7470b18..1af5fc8 100644
      <string name="run">Run</string>
      <string name="edit">Edit</string>
      <string name="remove">Remove</string>
+diff --git a/build.gradle b/build.gradle
+index 567bfc7..9a86483 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -2,8 +2,11 @@
+ 
+ buildscript {
+     repositories {
+-        mavenCentral()
++        // google() first (Android Gradle plugin lives there); Maven Central via Google's mirror,
++        // because repo.maven.apache.org often answers 429 to GitHub runners
+         google()
++        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
++        mavenCentral()
+     }
+     dependencies {
+         classpath 'com.android.tools.build:gradle:8.4.2'
+@@ -15,7 +18,10 @@ buildscript {
+ 
+ allprojects {
+     repositories {
+-        mavenCentral()
++        // google() first (Android Gradle plugin lives there); Maven Central via Google's mirror,
++        // because repo.maven.apache.org often answers 429 to GitHub runners
+         google()
++        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
++        mavenCentral()
+     }
+ }
 diff --git a/gradle.properties b/gradle.properties
 index c80356b..36a2129 100644
 --- a/gradle.properties
