@@ -1,6 +1,6 @@
-# CSM 25 Mobile
+# CSM Mobile
 
-Neoficiální Android appka, která na telefonu spustí **originální Czech Soccer Manager 25.2**.
+Neoficiální Android appka, která na telefonu spustí **originální Czech Soccer Manager 27** nebo **CSM 25.2**. Na úvodní obrazovce si vybereš verzi; obě můžou být nainstalované vedle sebe.
 
 ## ⬇️ Stáhnout
 
@@ -14,7 +14,8 @@ Potřebuješ telefon s Androidem 8 nebo novějším a 64bit procesorem (ARM64, t
 2. Vyskočí **Google Play Protect** s hláškou „Nebezpečná aplikace byla zablokována / vytvořena pro starší verzi Androidu“.
    Klikni na menší text **„Přesto nainstalovat“** (ne na „Rozumím“).
    *Proč:* appka spouští Windows hru přes Wine a Android to dovolí jen appkám, které cílí na Android 9. Stejně to má Winlator i Termux.
-3. Při prvním otevření se z **oficiálního webu csmweb.net** stáhne instalačka CSM 25.2 (488 MB). Appka ověří, že je nezměněná, a rozbalí ji. Pak hra naběhne. První start trvá déle, chvíli počkej.
+3. **CSM 27:** oficiální instalačka je na transfer.it (MEGA), kterou umí stáhnout jen prohlížeč. V appce klikni na **1. STÁHNOUT INSTALAČKU CSM 27**, na stránce dej **Download all**, vrať se do appky a klikni na **2. VYBRAT STAŽENÝ SOUBOR** (`csm27_install.exe` ve Stažených). Appka ji ověří a nainstaluje sama na pozadí (pár minut), pak hra naběhne.
+4. **CSM 25:** appka si z oficiálního webu sama stáhne instalačku CSM 25.2 (488 MB), ověří ji a rozbalí.
 
 Hra **není** součástí APK. Appka stahuje pouze originální instalačku od autorů CSM.
 
