@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..4f9b0dd 100644
+index 5a2f248..5ce1f7d 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..4f9b0dd 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 64
-+        versionName "0.32-test"
++        versionCode 65
++        versionName "0.33-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..a0b1dd2
+index 0000000..67b9cfd
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.32-test (bez falesnych padu)
++CSM Mobile 0.33-test (plynule tazeni)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -3100,7 +3100,7 @@ index b144c9f..4bbfb5f 100644
              }
          }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..8b52173 100644
+index 89dd3fe..20f2d50 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -4,6 +4,7 @@ import android.content.Context;
@@ -3111,7 +3111,7 @@ index 89dd3fe..8b52173 100644
  import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
-@@ -41,6 +42,122 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -41,6 +42,123 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
      private Runnable fourFingersTapCallback;
      private final float[] xform = XForm.getInstance();
  
@@ -3228,13 +3228,14 @@ index 89dd3fe..8b52173 100644
 +        dtState = DT_DRAG;
 +        xServer.injectPointerMove(dtFinger.startX, dtFinger.startY);
 +        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
++        dragLastX = dtFinger.startX; dragLastY = dtFinger.startY;
 +        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
 +    }
 +
      public TouchpadView(Context context, XServer xServer, boolean capturePointerOnExternalMouse) {
          super(context);
          this.xServer = xServer;
-@@ -96,19 +213,28 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -96,19 +214,28 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          private int lastY;
          private final long touchTime;
  
@@ -3265,7 +3266,7 @@ index 89dd3fe..8b52173 100644
          }
  
          private int deltaX() {
-@@ -151,10 +277,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -151,10 +278,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                  scrolling = false;
                  fingers[pointerId] = new Finger(event.getX(actionIndex), event.getY(actionIndex));
                  numFingers++;
@@ -3278,7 +3279,7 @@ index 89dd3fe..8b52173 100644
                      if (isEnabled()) xServer.injectPointerMove((int)transformedPoint[0], (int)transformedPoint[1]);
                  }
                  else {
-@@ -184,6 +311,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -184,6 +312,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                  }
                  break;
              case MotionEvent.ACTION_CANCEL:
@@ -3286,7 +3287,7 @@ index 89dd3fe..8b52173 100644
                  for (byte i = 0; i < MAX_FINGERS; i++) fingers[i] = null;
                  numFingers = 0;
                  break;
-@@ -193,6 +321,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -193,6 +322,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
      }
  
      private void handleFingerUp(Finger finger1) {
@@ -3294,7 +3295,7 @@ index 89dd3fe..8b52173 100644
          switch (numFingers) {
              case 1:
                  if (finger1.isTap()) {
-@@ -220,6 +349,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -220,6 +350,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
  
      private void handleFingerMove(Finger finger1) {
          if (!isEnabled()) return;
@@ -3302,7 +3303,7 @@ index 89dd3fe..8b52173 100644
          boolean skipPointerMove = false;
  
          Finger finger2 = numFingers == 2 ? findSecondFinger(finger1) : null;
-@@ -351,6 +481,147 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -351,6 +482,169 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          return moveCursorToTouchpoint;
      }
  
@@ -3353,7 +3354,8 @@ index 89dd3fe..8b52173 100644
 +                if (System.currentTimeMillis() - finger.touchTime >= DT_DRAG_DELAY_MS && pointerButtonLeftEnabled) {
 +                    dtState = DT_DRAG;
 +                    xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
-+                    xServer.injectPointerMove(finger.x, finger.y);
++                    dragLastX = finger.startX; dragLastY = finger.startY;
++                    dragMoveTo(finger.x, finger.y);
 +                }
 +                else {
 +                    magnifierHide();
@@ -3367,12 +3369,24 @@ index 89dd3fe..8b52173 100644
 +                directTouchScroll();
 +                return true;
 +            case DT_DRAG:
-+                xServer.injectPointerMove(finger.x, finger.y);
++                dragMoveTo(finger.x, finger.y);
 +                magnifierShow(finger);
 +                return true;
 +            default:
 +                return true;
 +        }
++    }
++
++    private int dragLastX = Integer.MIN_VALUE, dragLastY;
++
++    /** Moves the pressed mouse in small steps, so the game sees a continuous drag even when the finger jumps. */
++    private void dragMoveTo(int x, int y) {
++        if (dragLastX == Integer.MIN_VALUE) { dragLastX = x; dragLastY = y; }
++        int dx = x - dragLastX, dy = y - dragLastY;
++        int steps = Math.min(20, Math.max(1, (int)(Math.hypot(dx, dy) / 6)));
++        for (int i = 1; i <= steps; i++)
++            xServer.injectPointerMove(dragLastX + dx * i / steps, dragLastY + dy * i / steps);
++        dragLastX = x; dragLastY = y;
 +    }
 +
 +    private void directTouchScroll() {
@@ -3429,8 +3443,17 @@ index 89dd3fe..8b52173 100644
 +                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
 +            }
 +            else if (dtState == DT_DRAG) {
-+                xServer.injectPointerMove(finger.x, finger.y);
-+                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
++                // Delphi games (CSM) pick the drop target from the last mouse moves: wiggle over the target,
++                // give the game a moment, then let go
++                final int ux = finger.x, uy = finger.y;
++                dragMoveTo(ux, uy);
++                xServer.injectPointerMove(ux + 1, uy);
++                xServer.injectPointerMove(ux, uy);
++                postDelayed(() -> {
++                    xServer.injectPointerMove(ux, uy);
++                    if (xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT))
++                        xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
++                }, 80);
 +            }
 +        }
 +        dtState = DT_IDLE;
