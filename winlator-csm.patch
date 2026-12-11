@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..427e520 100644
+index 5a2f248..c6e7f6a 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..427e520 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 62
-+        versionName "0.30-test"
++        versionCode 63
++        versionName "0.31-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..b519047
+index 0000000..bb0dc88
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.30-test (jen CSM 27)
++CSM Mobile 0.31-test (nove menu)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -1561,10 +1561,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..d59aa87
+index 0000000..9993016
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,578 @@
+@@ -0,0 +1,683 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1626,12 +1626,22 @@ index 0000000..d59aa87
 +        layout.setPadding(dp(24), dp(28), dp(24), dp(28));
 +        layout.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
 +            new int[]{Color.rgb(11,26,23),Color.rgb(22,51,39)}));
-+        title("⚽", 38, Color.rgb(215,255,194), 5, true);
-+        title("Czech Soccer Manager", 27, Color.WHITE, 7, true);
++        TextView logo = title("⚽", 40, Color.WHITE, 12, true);
++        GradientDrawable logoBg = new GradientDrawable();
++        logoBg.setShape(GradientDrawable.OVAL);
++        logoBg.setColors(new int[]{Color.rgb(67,160,71), Color.rgb(27,94,32)});
++        logoBg.setStroke(dp(3), Color.rgb(175,235,156));
++        logo.setBackground(logoBg);
++        logo.setLayoutParams(centered(dp(92), dp(92), 14));
++        title("Czech Soccer Manager", 29, Color.WHITE, 8, true).setShadowLayer(dp(6), 0, dp(2), 0x66000000);
 +        // only CSM 27 is offered now (CSM 25 support stays in the code, the choice is hidden)
 +        edition = "27";
 +        PreferenceManager.getDefaultSharedPreferences(activity).edit().putString("csm_edition", "27").apply();
-+        subtitle = title("", 13, Color.rgb(172,223,174), 12, true);
++        subtitle = title("", 13, Color.rgb(200,240,190), 18, true);
++        subtitle.setBackground(rounded(0x2643a047, 0x8843a047, 20));
++        subtitle.setPadding(dp(16), dp(6), dp(16), dp(6));
++        subtitle.setLetterSpacing(0.08f);
++        subtitle.setLayoutParams(centered(-2, -2, 18));
 +        LinearLayout editions = new LinearLayout(activity);
 +        editions.setOrientation(LinearLayout.HORIZONTAL);
 +        editions.setGravity(Gravity.CENTER);
@@ -1645,63 +1655,88 @@ index 0000000..d59aa87
 +        edLp.bottomMargin = dp(10);
 +        editions.setVisibility(View.GONE);
 +        layout.addView(editions, edLp);
-+        message = title("", 16, Color.rgb(224,237,226), 13, false);
++        message = title("", 16, Color.rgb(224,237,226), 12, false);
++        message.setBackground(rounded(0x1affffff, 0x26ffffff, 16));
++        message.setPadding(dp(16), dp(14), dp(16), dp(14));
++        message.setLineSpacing(dp(2), 1f);
++        message.setLayoutParams(centered(bw(), -2, 12));
 +        bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
 +        bar.setMax(100);
 +        bar.setProgressTintList(ColorStateList.valueOf(Color.rgb(175,235,156)));
-+        layout.addView(bar, new LinearLayout.LayoutParams(Math.min(dp(370), activity.getResources().getDisplayMetrics().widthPixels-dp(54)),dp(12)));
++        layout.addView(bar, centered(bw(), dp(10), 4));
 +        bar.setVisibility(View.INVISIBLE);
 +        start = new Button(activity);
-+        start.setText("SPUSTIT CSM");
++        start.setText("▶  Spustit CSM 27");
 +        start.setOnClickListener(v -> boot());
-+        LinearLayout.LayoutParams button = new LinearLayout.LayoutParams(dp(260),dp(52));
-+        button.topMargin = dp(15);
-+        layout.addView(start, button);
++        style(start, PRIMARY);
++        layout.addView(start, btn(62));
 +        alternative = new Button(activity);
-+        alternative.setText("ZKUSIT JINOU GRAFIKU");
++        alternative.setText("🎨  Zkusit jinou grafiku");
 +        alternative.setOnClickListener(v -> { alternate = !alternate; boot(); });
 +        alternative.setVisibility(View.GONE);
-+        layout.addView(alternative, new LinearLayout.LayoutParams(dp(260),dp(48)));
++        style(alternative, SECONDARY);
++        layout.addView(alternative, btn(50));
 +        download27 = new Button(activity);
-+        download27.setText("1. STÁHNOUT INSTALAČKU CSM 27");
++        download27.setText("1.  Stáhnout instalačku v prohlížeči");
 +        download27.setOnClickListener(v -> {
 +            try {
 +                activity.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Csm27.DOWNLOAD_PAGE)));
 +            } catch (Exception e) { message.setText("Nejde otevřít prohlížeč: " + e.getMessage()); }
 +        });
 +        pick27 = new Button(activity);
-+        pick27.setText("2. VYBRAT STAŽENÝ SOUBOR");
++        pick27.setText("2.  Vybrat stažený soubor");
 +        pick27.setOnClickListener(v -> pickInstaller());
 +        download27.setVisibility(View.GONE);
 +        pick27.setVisibility(View.GONE);
-+        layout.addView(download27, new LinearLayout.LayoutParams(dp(300),dp(50)));
-+        layout.addView(pick27, new LinearLayout.LayoutParams(dp(300),dp(50)));
++        style(download27, SECONDARY);
++        style(pick27, SECONDARY);
++        layout.addView(download27, btn(52));
++        layout.addView(pick27, btn(52));
 +        final android.widget.Switch fast = new android.widget.Switch(activity);
-+        fast.setText("Rychlý režim  ");
++        fast.setText("⚡  Rychlý režim");
 +        fast.setTextColor(0xffe8f5e9);
-+        fast.setTextSize(15);
++        fast.setTextSize(16);
++        fast.setPadding(dp(16), 0, dp(12), 0);
++        fast.setBackground(rounded(0x1affffff, 0x26ffffff, 14));
++        android.content.res.ColorStateList thumb = new android.content.res.ColorStateList(
++            new int[][]{{android.R.attr.state_checked}, {}}, new int[]{Color.rgb(129,199,132), Color.rgb(176,190,180)});
++        android.content.res.ColorStateList track = new android.content.res.ColorStateList(
++            new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0x8843a047, 0x55ffffff});
++        fast.setThumbTintList(thumb);
++        fast.setTrackTintList(track);
 +        fast.setChecked(PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("csm_fast", true));
 +        fast.setOnCheckedChangeListener((b, on) -> {
 +            PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean("csm_fast", on).apply();
 +            message.setText(on ? "Rychlý režim zapnutý. Kdyby hra padala, vypni ho."
 +                               : "Bezpečný režim: pomalejší, ale nejstabilnější.");
 +        });
-+        LinearLayout.LayoutParams fastLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
-+        fastLp.topMargin = dp(6);
-+        layout.addView(fast, fastLp);
++        layout.addView(fast, btn(54));
++        TextView careerLabel = title("KARIÉRA", 12, 0xff9ccc9f, 6, true);
++        careerLabel.setLetterSpacing(0.15f);
++        careerLabel.setLayoutParams(centered(-2, -2, 6));
++        ((LinearLayout.LayoutParams) careerLabel.getLayoutParams()).topMargin = dp(18);
 +        LinearLayout saves = new LinearLayout(activity);
 +        saves.setOrientation(LinearLayout.HORIZONTAL);
-+        saves.setGravity(Gravity.CENTER);
 +        Button backup = new Button(activity);
-+        backup.setText("ZÁLOHOVAT KARIÉRU");
++        backup.setText("💾  Zálohovat");
 +        backup.setOnClickListener(v -> askBackup());
 +        Button restore = new Button(activity);
-+        restore.setText("OBNOVIT ZÁLOHU");
++        restore.setText("📂  Obnovit");
 +        restore.setOnClickListener(v -> askRestore());
-+        saves.addView(backup, new LinearLayout.LayoutParams(dp(190), dp(46)));
-+        saves.addView(restore, new LinearLayout.LayoutParams(dp(190), dp(46)));
-+        layout.addView(saves, new LinearLayout.LayoutParams(-2, -2));
-+        title("Neoficiální balíček pro test • zachovává originální hru", 12, 0xffafc6b6, 0, false);
++        style(backup, SECONDARY);
++        style(restore, SECONDARY);
++        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, dp(52), 1f);
++        half.rightMargin = dp(6);
++        saves.addView(backup, half);
++        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, dp(52), 1f);
++        half2.leftMargin = dp(6);
++        saves.addView(restore, half2);
++        layout.addView(saves, centered(bw(), -2, 0));
++        String version = "";
++        try { version = "verze " + activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName + "  •  "; }
++        catch (Exception ignored) {}
++        TextView footer = title(version + "neoficiální balíček • hra zůstává originální", 12, 0xff8fb59a, 0, false);
++        ((LinearLayout.LayoutParams) footer.getLayoutParams()).topMargin = dp(22);
 +        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
 +        scroll.setFillViewport(true);
 +        scroll.addView(layout, new android.widget.FrameLayout.LayoutParams(-1, -2));
@@ -1715,13 +1750,14 @@ index 0000000..d59aa87
 +        if (crashReport != null) {
 +            message.setText("Hra minule spadla. Zkopíruj hlášení a pošli ho.\nKdyž se to opakuje, vypni Rychlý režim.");
 +            Button copy = new Button(activity);
-+            copy.setText("ZKOPÍROVAT HLÁŠENÍ O CHYBĚ");
++            copy.setText("📋  Zkopírovat hlášení o chybě");
 +            copy.setOnClickListener(v -> {
 +                android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
 +                cm.setPrimaryClip(android.content.ClipData.newPlainText("CSM chyba", crashReport));
 +                android.widget.Toast.makeText(activity, "Hlášení je ve schránce (" + crashReport.length() + " znaků)", android.widget.Toast.LENGTH_LONG).show();
 +            });
-+            layout.addView(copy, layout.indexOfChild(start), new LinearLayout.LayoutParams(dp(260), dp(52)));
++            style(copy, WARNING);
++            layout.addView(copy, layout.indexOfChild(start), btn(54));
 +            alternative.setVisibility(View.VISIBLE);
 +        } else if (activity.getIntent().getBooleanExtra(EXTRA_INSTALL, false)) {
 +            // back from the silent CSM 27 installer: prepare() checks the result and starts the game
@@ -1733,25 +1769,27 @@ index 0000000..d59aa87
 +            message.setText("Hra se nedostala do okna.\nZkopíruj hlášení a pošli ho, nebo zkus jinou grafiku.");
 +            final String report = CsmCrashLog.startupReport(activity);
 +            Button copyStart = new Button(activity);
-+            copyStart.setText("ZKOPÍROVAT HLÁŠENÍ");
++            copyStart.setText("📋  Zkopírovat hlášení");
 +            copyStart.setOnClickListener(v -> {
 +                android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
 +                cm.setPrimaryClip(android.content.ClipData.newPlainText("CSM start", report));
 +                android.widget.Toast.makeText(activity, "Hlášení je ve schránce (" + report.length() + " znaků)", android.widget.Toast.LENGTH_LONG).show();
 +            });
-+            layout.addView(copyStart, layout.indexOfChild(start), new LinearLayout.LayoutParams(dp(260), dp(52)));
++            style(copyStart, WARNING);
++            layout.addView(copyStart, layout.indexOfChild(start), btn(54));
 +            alternative.setVisibility(View.VISIBLE);
 +        } else if (activity.getIntent().getBooleanExtra(EXTRA_IDLE, false)) {
 +            message.setText("Připraveno ke hře.");
 +            final String idleReport = CsmCrashLog.startupReport(activity);
 +            Button copyIdle = new Button(activity);
-+            copyIdle.setText("ZKOPÍROVAT HLÁŠENÍ");
++            copyIdle.setText("📋  Zkopírovat hlášení");
 +            copyIdle.setOnClickListener(v -> {
 +                android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
 +                cm.setPrimaryClip(android.content.ClipData.newPlainText("CSM hlaseni", idleReport));
 +                android.widget.Toast.makeText(activity, "Hlášení je ve schránce (" + idleReport.length() + " znaků)", android.widget.Toast.LENGTH_LONG).show();
 +            });
-+            layout.addView(copyIdle, layout.indexOfChild(start), new LinearLayout.LayoutParams(dp(260), dp(52)));
++            style(copyIdle, WARNING);
++            layout.addView(copyIdle, layout.indexOfChild(start), btn(54));
 +            alternative.setVisibility(View.VISIBLE);
 +        } else {
 +            // The one-time download/prepare flow starts automatically after opening the APK.
@@ -1784,7 +1822,7 @@ index 0000000..d59aa87
 +        ed27.setAlpha(is27() ? 1f : 0.45f);
 +        ed25.setAlpha(is27() ? 0.45f : 1f);
 +        subtitle.setText(is27() ? "CSM 27  •  MOBILNÍ VERZE" : "CSM 25  •  MOBILNÍ VERZE");
-+        start.setText(is27() ? "SPUSTIT CSM 27" : "SPUSTIT CSM 25");
++        start.setText(is27() ? "▶  Spustit CSM 27" : "▶  Spustit CSM 25");
 +        message.setText(is27() ? "První spuštění samo stáhne oficiální instalačku CSM 27 (392 MB) a nainstaluje hru."
 +                               : "První spuštění jednorázově stáhne 488 MB z oficiálního webu.");
 +        download27.setVisibility(View.GONE);
@@ -1798,7 +1836,7 @@ index 0000000..d59aa87
 +            message.setText(text);
 +            download27.setVisibility(View.VISIBLE);
 +            pick27.setVisibility(View.VISIBLE);
-+            start.setText("SPUSTIT CSM 27"); start.setEnabled(true); alternative.setEnabled(true);
++            start.setText("▶  Spustit CSM 27"); start.setEnabled(true); alternative.setEnabled(true);
 +        });
 +    }
 +
@@ -1918,7 +1956,7 @@ index 0000000..d59aa87
 +            activity.runOnUiThread(() -> {
 +                if (activity.isFinishing() || activity.isDestroyed()) return;
 +                final Button update = new Button(activity);
-+                update.setText("AKTUALIZOVAT NA " + info.versionName);
++                update.setText("⬆  Aktualizovat na " + info.versionName);
 +                update.setOnClickListener(v -> {
 +                    update.setEnabled(false);
 +                    new Thread(() -> {
@@ -1933,7 +1971,7 @@ index 0000000..d59aa87
 +                                if (CsmUpdater.install(activity, ready)) {
 +                                    message.setText("Potvrď instalaci. Hra i uložené pozice zůstanou.");
 +                                } else {
-+                                    message.setText("Povol pro CSM Mobile „Instalovat neznámé aplikace“,\nvrať se sem a klikni znovu na AKTUALIZOVAT.");
++                                    message.setText("Povol pro CSM Mobile „Instalovat neznámé aplikace“,\nvrať se sem a klikni znovu na Aktualizovat.");
 +                                }
 +                            });
 +                        } catch (Exception e) {
@@ -1945,9 +1983,76 @@ index 0000000..d59aa87
 +                        }
 +                    }, "csm-update").start();
 +                });
-+                layout.addView(update, layout.indexOfChild(start), new LinearLayout.LayoutParams(dp(260), dp(52)));
++                style(update, ACCENT);
++                layout.addView(update, layout.indexOfChild(start), btn(54));
 +            });
 +        }, "csm-update-check").start();
++    }
++
++    private static final int PRIMARY = 0, SECONDARY = 1, WARNING = 2, ACCENT = 3;
++
++    /** Button width: the phone's width minus margins, at most 360 dp. */
++    private int bw() {
++        return Math.min(dp(360), activity.getResources().getDisplayMetrics().widthPixels - dp(48));
++    }
++
++    private LinearLayout.LayoutParams btn(int heightDp) {
++        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(bw(), dp(heightDp));
++        lp.topMargin = dp(10);
++        lp.gravity = Gravity.CENTER_HORIZONTAL;
++        return lp;
++    }
++
++    private LinearLayout.LayoutParams centered(int w, int h, int bottomDp) {
++        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
++        lp.gravity = Gravity.CENTER_HORIZONTAL;
++        lp.bottomMargin = dp(bottomDp);
++        return lp;
++    }
++
++    private GradientDrawable rounded(int fill, int stroke, int radiusDp) {
++        GradientDrawable d = new GradientDrawable();
++        d.setCornerRadius(dp(radiusDp));
++        d.setColor(fill);
++        if (stroke != 0) d.setStroke(dp(1), stroke);
++        return d;
++    }
++
++    private void style(Button b, int kind) {
++        GradientDrawable shape;
++        int text;
++        switch (kind) {
++            case PRIMARY:
++                shape = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Color.rgb(102,187,106), Color.rgb(46,125,50)});
++                shape.setCornerRadius(dp(18));
++                shape.setStroke(dp(1), Color.rgb(165,214,167));
++                text = Color.WHITE;
++                b.setTextSize(19);
++                break;
++            case WARNING:
++                shape = rounded(Color.rgb(255,183,77), 0, 16);
++                text = Color.rgb(51,33,0);
++                b.setTextSize(15);
++                break;
++            case ACCENT:
++                shape = rounded(Color.rgb(30,136,229), 0, 16);
++                text = Color.WHITE;
++                b.setTextSize(15);
++                break;
++            default:
++                shape = rounded(0x14ffffff, 0x88a5d6a7, 16);
++                text = Color.rgb(220,240,222);
++                b.setTextSize(15);
++        }
++        android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
++            ColorStateList.valueOf(0x40ffffff), shape, null);
++        b.setBackground(ripple);
++        b.setTextColor(text);
++        b.setAllCaps(false);
++        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
++        b.setStateListAnimator(null);
++        b.setElevation(kind == PRIMARY ? dp(6) : 0);
++        b.setPadding(dp(12), 0, dp(12), 0);
 +    }
 +
 +    private int dp(int px) { return Math.round(px * activity.getResources().getDisplayMetrics().density); }
@@ -1976,7 +2081,7 @@ index 0000000..d59aa87
 +            if (activity.isFinishing() || activity.isDestroyed()) return;
 +            running = false; bar.setVisibility(View.INVISIBLE);
 +            message.setText("Příprava se nedokončila.\n" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
-+            start.setText("ZKUSIT ZNOVU"); start.setEnabled(true); alternative.setEnabled(true);
++            start.setText("↻  Zkusit znovu"); start.setEnabled(true); alternative.setEnabled(true);
 +        });
 +    }
 +
@@ -2032,7 +2137,7 @@ index 0000000..d59aa87
 +                    String installError = back ? Csm27.finishInstall(drive, game27) : null;
 +                    if (installError != null) {
 +                        // no automatic retry (it would loop); SPUSTIT starts the installer again
-+                        throw new java.io.IOException(installError + "\nKlikni na ZKUSIT ZNOVU a instalace proběhne znovu.");
++                        throw new java.io.IOException(installError + "\nKlikni na Zkusit znovu a instalace proběhne znovu.");
 +                    }
 +                    if (!Csm27.installed(game27)) {
 +                        boolean partial = Csm27.findExe(game27) != null;
@@ -2048,7 +2153,7 @@ index 0000000..d59aa87
 +                            } catch (Exception e) {
 +                                Log.e("CSM", "CSM 27 installer download failed", e);
 +                                showInstallerSteps("Instalačku se nepodařilo stáhnout automaticky:\n" + e.getMessage()
-+                                    + "\nZkus SPUSTIT znovu, nebo ji stáhni v prohlížeči a vyber.");
++                                    + "\nZkus Spustit znovu, nebo ji stáhni v prohlížeči a vyber.");
 +                                return;
 +                            }
 +                        }
