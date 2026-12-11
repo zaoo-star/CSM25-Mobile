@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..83807ab 100644
+index 5a2f248..13220f3 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..83807ab 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 53
-+        versionName "0.21-test"
++        versionCode 54
++        versionName "0.22-test"
      }
  
      buildTypes {
@@ -640,11 +640,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..afe603a
+index 0000000..450339a
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1,41 @@
-+CSM Mobile 0.21-test
++CSM Mobile 0.22-test
 +Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
 +Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
 +Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
@@ -946,10 +946,10 @@ index 0000000..c44c7d5
 +}
 diff --git a/app/src/main/java/com/winlator/CsmCrashLog.java b/app/src/main/java/com/winlator/CsmCrashLog.java
 new file mode 100644
-index 0000000..809fff7
+index 0000000..59afd58
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmCrashLog.java
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,186 @@
 +package com.winlator;
 +
 +import android.content.Context;
@@ -973,7 +973,6 @@ index 0000000..809fff7
 +    private static final String LOGCAT = "csm-logcat.txt";
 +    private static final String RUNNING = "csm-game-running";
 +    private static final String WINE = "csm-wine.log";
-+    private static boolean wineHooked;
 +    private static OutputStream wineOut;
 +    private static long wineWritten;
 +    private static final long MAX_LOG = 3_000_000L;
@@ -1038,23 +1037,23 @@ index 0000000..809fff7
 +            wineWritten = 0;
 +            wineOut.write(("=== " + stamp() + " start Wine ===\n").getBytes(StandardCharsets.UTF_8));
 +        } catch (Exception e) { wineOut = null; }
-+        if (wineHooked) return;
-+        wineHooked = true;
-+        com.winlator.core.ProcessHelper.addDebugCallback(line -> {
-+            synchronized (CsmCrashLog.class) {
-+                if (wineOut == null || line == null || wineWritten > 8_000_000L) return;
-+                // +file tracing is huge: keep the start, errors and anything touching the game folder
-+                if (wineWritten > 200_000L) {
-+                    String l = line.toLowerCase(java.util.Locale.ROOT);
-+                    if (!l.contains("err:") && !l.contains("csm2")) return;
-+                }
-+                try {
-+                    byte[] b = (line + "\n").getBytes(StandardCharsets.UTF_8);
-+                    wineOut.write(b); wineOut.flush(); wineWritten += b.length;
-+                } catch (Exception ignored) {}
-+            }
-+        });
++        com.winlator.core.ProcessHelper.addDebugCallback(WINE_SINK);
 +    }
++
++    private static final com.winlator.core.Callback<String> WINE_SINK = line -> {
++        synchronized (CsmCrashLog.class) {
++            if (wineOut == null || line == null || wineWritten > 8_000_000L) return;
++            // +file tracing is huge: keep the start, errors and anything touching the game folder
++            if (wineWritten > 200_000L) {
++                String l = line.toLowerCase(java.util.Locale.ROOT);
++                if (!l.contains("err:") && !l.contains("csm2")) return;
++            }
++            try {
++                byte[] b = (line + "\n").getBytes(StandardCharsets.UTF_8);
++                wineOut.write(b); wineOut.flush(); wineWritten += b.length;
++            } catch (Exception ignored) {}
++        }
++    };
 +
 +    /** Report for "the game never opened a window" – Wine output plus app log, even without a crash. */
 +    static String startupReport(Context context) {
@@ -2207,7 +2206,7 @@ index dd126b1..5b8d94a 100644
              if (openFileCallback != null) {
                  openFileCallback.call(data.getData());
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..fc3a5af 100644
+index 18acd68..ddf7644 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -115,6 +115,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -2218,12 +2217,11 @@ index 18acd68..fc3a5af 100644
      private String[] graphicsDriver = {GraphicsDrivers.DEFAULT_VULKAN_DRIVER, GraphicsDrivers.DEFAULT_OPENGL_DRIVER};
      private String audioDriver = Container.DEFAULT_AUDIO_DRIVER;
      private String dxwrapper = Container.DEFAULT_DXWRAPPER;
-@@ -141,6 +142,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -141,6 +142,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
      public void onCreate(Bundle savedInstanceState) {
          AppUtils.setActivityTheme(this);
          super.onCreate(savedInstanceState);
 +        CsmCrashLog.install(this);
-+        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false)) CsmCrashLog.startWineLog(this);
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false) && !getIntent().getBooleanExtra(CsmHome.EXTRA_INSTALL, false))
 +            CsmCrashLog.gameStarting(this);
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_INSTALL, false) && getIntent().hasExtra("exec_path"))
@@ -2231,7 +2229,16 @@ index 18acd68..fc3a5af 100644
          AppUtils.hideSystemUI(this);
          AppUtils.keepScreenOn(this);
          setContentView(R.layout.xserver_display_activity);
-@@ -248,6 +255,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -159,6 +165,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+         ProcessHelper.removeAllDebugCallbacks();
+         boolean enableLogs = preferences.getBoolean("enable_wine_debug", false) || preferences.getInt("box64_logs", 0) >= 1;
+         if (enableLogs) ProcessHelper.addDebugCallback(debugDialog = new DebugDialog(this));
++        // after Winlator cleared all output listeners: record Wine's output for the CSM report
++        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false)) CsmCrashLog.startWineLog(this);
+         Menu menu = navigationView.getMenu();
+         menu.findItem(R.id.menu_item_logs).setVisible(enableLogs);
+         navigationView.setNavigationItemSelectedListener(this);
+@@ -248,6 +256,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                      updateCursorVisibility();
                      preloaderDialog.closeOnUiThread();
                      flags[0] = true;
@@ -2239,7 +2246,7 @@ index 18acd68..fc3a5af 100644
                  }
  
                  if (flags[1] && window.attributes.isViewable() && window.isDesktopWindow()) {
-@@ -427,11 +435,26 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -427,11 +436,26 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          return preferences;
      }
  
@@ -2266,7 +2273,7 @@ index 18acd68..fc3a5af 100644
          if (intent.hasExtra("exec_path")) {
              AppUtils.RestartApplicationOptions options = new AppUtils.RestartApplicationOptions();
              options.containerId = container.id;
-@@ -596,6 +619,40 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -596,6 +620,40 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          touchpadView = new TouchpadView(this, xServer, capturePointerOnExternalMouse);
          touchpadView.setSensitivity(globalCursorSpeed);
          touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
@@ -2307,7 +2314,7 @@ index 18acd68..fc3a5af 100644
          touchpadView.setFourFingersTapCallback(() -> {
              if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
          });
-@@ -716,7 +773,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -716,7 +774,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      private void updateCursorVisibility() {
          ControlsProfile profile = inputControlsView.getProfile();
@@ -2317,7 +2324,7 @@ index 18acd68..fc3a5af 100644
      }
  
      private void extractGraphicsDriverFiles() {
-@@ -795,6 +853,41 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -795,6 +854,41 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
      }
  
@@ -2359,7 +2366,7 @@ index 18acd68..fc3a5af 100644
      @Override
      public boolean dispatchKeyEvent(KeyEvent event) {
          return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
-@@ -987,6 +1080,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -987,6 +1081,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
  
