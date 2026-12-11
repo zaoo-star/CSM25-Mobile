@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..e7a7c23 100644
+index 5a2f248..902281c 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..e7a7c23 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 60
-+        versionName "0.28-test"
++        versionCode 61
++        versionName "0.29-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..07535e3
+index 0000000..763800d
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.28-test (tlacitko lupy)
++CSM Mobile 0.29-test (cisla/pismena)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -2142,10 +2142,10 @@ index 0000000..5acd820
 +}
 diff --git a/app/src/main/java/com/winlator/CsmKeyboard.java b/app/src/main/java/com/winlator/CsmKeyboard.java
 new file mode 100644
-index 0000000..0261c25
+index 0000000..fb25741
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmKeyboard.java
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,330 @@
 +package com.winlator;
 +
 +import android.app.Activity;
@@ -2196,11 +2196,18 @@ index 0000000..0261c25
 +    private boolean numbersOpen;
 +    private File imeState;
 +    private String lastIme = "0";
++    // bar shown while the keyboard is open: choose numbers or letters, or close it
++    private LinearLayout modeBar;
++    private Button modeNumbers, modeLetters;
++    private boolean lettersMode;
++
++    private static final int NUMBER_INPUT = InputType.TYPE_CLASS_NUMBER;
++    private static final int LETTER_INPUT = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
 +
 +    /** Adds the hidden number field and starts watching C:\csm_ime.txt written by csm_helper.exe. */
 +    void attachNumberPad(FrameLayout root, File driveC) {
 +        numbers = new EditText(activity);
-+        numbers.setInputType(InputType.TYPE_CLASS_NUMBER);
++        numbers.setInputType(NUMBER_INPUT);
 +        numbers.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
 +        numbers.setAlpha(0.01f);
 +        numbers.setCursorVisible(false);
@@ -2221,6 +2228,33 @@ index 0000000..0261c25
 +        });
 +        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(2, 2, Gravity.TOP | Gravity.START);
 +        root.addView(numbers, lp);
++        float d = activity.getResources().getDisplayMetrics().density;
++        modeBar = new LinearLayout(activity);
++        modeBar.setOrientation(LinearLayout.HORIZONTAL);
++        int pad = Math.round(6 * d);
++        modeBar.setPadding(pad, pad, pad, pad);
++        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
++        bg.setCornerRadius(16 * d);
++        bg.setColor(0xdd16332a);
++        bg.setStroke(Math.round(2 * d), 0xccafebac);
++        modeBar.setBackground(bg);
++        modeNumbers = modeButton("123");
++        modeLetters = modeButton("ABC");
++        Button close = modeButton("✕ Zavřít");
++        modeNumbers.setOnClickListener(v -> setLetters(false));
++        modeLetters.setOnClickListener(v -> setLetters(true));
++        close.setOnClickListener(v -> hideNumbers());
++        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(Math.round(96 * d), Math.round(48 * d));
++        bl.setMargins(pad, 0, pad, 0);
++        modeBar.addView(modeNumbers, bl);
++        modeBar.addView(modeLetters, new LinearLayout.LayoutParams(bl));
++        modeBar.addView(close, new LinearLayout.LayoutParams(Math.round(120 * d), Math.round(48 * d)));
++        modeBar.setVisibility(android.view.View.GONE);
++        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
++            FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
++        barLp.topMargin = Math.round(10 * d);
++        root.post(() -> root.addView(modeBar, barLp));
++        updateModeBar();
 +        imeState = new File(driveC, "csm_ime.txt");
 +        handler.postDelayed(watchIme, 1000);
 +    }
@@ -2248,6 +2282,36 @@ index 0000000..0261c25
 +        } catch (Exception e) { return lastIme; }
 +    }
 +
++    private Button modeButton(String label) {
++        Button b = new Button(activity);
++        b.setText(label);
++        b.setAllCaps(false);
++        b.setTextSize(16);
++        b.setTextColor(0xffffffff);
++        b.setPadding(0, 0, 0, 0);
++        return b;
++    }
++
++    private void updateModeBar() {
++        if (modeNumbers == null) return;
++        modeNumbers.setBackgroundColor(lettersMode ? 0x33ffffff : 0xff2e7d32);
++        modeLetters.setBackgroundColor(lettersMode ? 0xff2e7d32 : 0x33ffffff);
++    }
++
++    /** Switches the open keyboard between digits and letters; what was typed stays. */
++    private void setLetters(boolean letters) {
++        if (numbers == null) return;
++        lettersMode = letters;
++        updateModeBar();
++        numbers.setInputType(letters ? LETTER_INPUT : NUMBER_INPUT);
++        numbers.setSelection(numbers.getText().length());
++        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
++        if (imm != null) {
++            imm.restartInput(numbers);
++            if (numbersOpen) imm.showSoftInput(numbers, InputMethodManager.SHOW_IMPLICIT);
++        }
++    }
++
 +    boolean isNumbersOpen() { return numbersOpen; }
 +
 +    void toggleNumbers() { if (numbersOpen) hideNumbers(); else showNumbers(); }
@@ -2257,6 +2321,9 @@ index 0000000..0261c25
 +        numbersOpen = true;
 +        sent = "";
 +        numbers.setText("");
++        // every opening starts with digits (most CSM fields are numbers); the bar switches to letters
++        if (lettersMode) { lettersMode = false; numbers.setInputType(NUMBER_INPUT); updateModeBar(); }
++        if (modeBar != null) modeBar.setVisibility(android.view.View.VISIBLE);
 +        numbers.requestFocus();
 +        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
 +        if (imm != null) imm.showSoftInput(numbers, InputMethodManager.SHOW_IMPLICIT);
@@ -2265,6 +2332,7 @@ index 0000000..0261c25
 +    void hideNumbers() {
 +        if (numbers == null) return;
 +        numbersOpen = false;
++        if (modeBar != null) modeBar.setVisibility(android.view.View.GONE);
 +        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
 +        if (imm != null) imm.hideSoftInputFromWindow(numbers.getWindowToken(), 0);
 +        numbers.clearFocus();
