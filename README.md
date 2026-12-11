@@ -35,7 +35,8 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Stažení prstů až na doraz | obraz se sám vrátí na celé okno hry |
 | Tlačítko ↺ vpravo nahoře (jen když je přiblíženo) | zpět na celé okno hry |
 | Ťuknutí třemi prsty | zpět na celé okno hry |
-| Tlačítko Zpět | menu (klávesnice, ukončení) |
+| Tlačítko ⌨ vpravo nahoře | psaní textu a čísel do hry + klávesy ⌫, Mezerník, Esc, Enter |
+| Tlačítko Zpět | menu (ukončení hry) |
 
 Tip: tlačítkem pro celou obrazovku v horní liště CSM se hra roztáhne na celou výšku displeje.
 

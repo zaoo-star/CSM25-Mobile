@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..6409148 100644
+index 5a2f248..f18b3db 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..6409148 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 44
-+        versionName "0.12-test"
++        versionCode 45
++        versionName "0.13-test"
      }
  
      buildTypes {
@@ -1218,6 +1218,162 @@ index 0000000..ea011f6
 +        });
 +    }
 +}
+diff --git a/app/src/main/java/com/winlator/CsmKeyboard.java b/app/src/main/java/com/winlator/CsmKeyboard.java
+new file mode 100644
+index 0000000..65c2662
+--- /dev/null
++++ b/app/src/main/java/com/winlator/CsmKeyboard.java
+@@ -0,0 +1,150 @@
++package com.winlator;
++
++import android.app.Activity;
++import android.app.AlertDialog;
++import android.content.Context;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.SystemClock;
++import android.text.InputType;
++import android.view.KeyEvent;
++import android.view.WindowManager;
++import android.view.inputmethod.EditorInfo;
++import android.view.inputmethod.InputMethodManager;
++import android.widget.Button;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++
++import com.winlator.xserver.XKeycode;
++import com.winlator.xserver.XServer;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * Text input for CSM: a real Android text field (so digits, Czech letters and any keyboard work),
++ * then the text is typed into the game as key presses. Also quick keys: backspace, space, Esc, Enter.
++ */
++final class CsmKeyboard {
++    private static final long STEP_MS = 25;
++    private final Activity activity;
++    private final XServer xServer;
++    private final Handler handler = new Handler(Looper.getMainLooper());
++
++    CsmKeyboard(Activity activity, XServer xServer) {
++        this.activity = activity;
++        this.xServer = xServer;
++    }
++
++    void show() {
++        float d = activity.getResources().getDisplayMetrics().density;
++        LinearLayout box = new LinearLayout(activity);
++        box.setOrientation(LinearLayout.VERTICAL);
++        int pad = Math.round(16 * d);
++        box.setPadding(pad, Math.round(8 * d), pad, 0);
++
++        final EditText text = new EditText(activity);
++        text.setHint("Napiš text nebo číslo");
++        text.setSingleLine(true);
++        text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
++        text.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
++        box.addView(text);
++
++        LinearLayout keys = new LinearLayout(activity);
++        keys.setOrientation(LinearLayout.HORIZONTAL);
++        keys.addView(quickKey("⌫", XKeycode.KEY_BKSP), weight());
++        keys.addView(quickKey("Mezerník", XKeycode.KEY_SPACE), weight());
++        keys.addView(quickKey("Esc", XKeycode.KEY_ESC), weight());
++        keys.addView(quickKey("Enter", XKeycode.KEY_ENTER), weight());
++        box.addView(keys);
++
++        final AlertDialog dialog = new AlertDialog.Builder(activity)
++            .setTitle("Psaní do hry")
++            .setView(box)
++            .setPositiveButton("NAPSAT", (dlg, w) -> type(text.getText().toString(), false))
++            .setNeutralButton("NAPSAT + ENTER", (dlg, w) -> type(text.getText().toString(), true))
++            .setNegativeButton("ZAVŘÍT", null)
++            .create();
++        text.setOnEditorActionListener((v, actionId, event) -> {
++            if (actionId == EditorInfo.IME_ACTION_DONE) {
++                type(text.getText().toString(), false);
++                dialog.dismiss();
++                return true;
++            }
++            return false;
++        });
++        if (dialog.getWindow() != null)
++            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
++        dialog.show();
++        text.requestFocus();
++        text.postDelayed(() -> {
++            InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
++            if (imm != null) imm.showSoftInput(text, InputMethodManager.SHOW_IMPLICIT);
++        }, 150);
++    }
++
++    private LinearLayout.LayoutParams weight() {
++        return new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
++    }
++
++    private Button quickKey(String label, XKeycode key) {
++        Button b = new Button(activity);
++        b.setText(label);
++        b.setAllCaps(false);
++        b.setOnClickListener(v -> {
++            List<Runnable> steps = new ArrayList<>();
++            steps.add(() -> xServer.injectKeyPress(key));
++            steps.add(() -> xServer.injectKeyRelease(key));
++            run(steps);
++        });
++        return b;
++    }
++
++    /** Types the text into the game, one key at a time, with a short gap so Wine sees every key. */
++    void type(String text, boolean enter) {
++        List<Runnable> steps = new ArrayList<>();
++        for (int i = 0; i < text.length(); i++) {
++            final char c = text.charAt(i);
++            final XKeycode key = standardKey(c);
++            if (key != null) {
++                final boolean shift = Character.isUpperCase(c);
++                steps.add(() -> {
++                    if (shift) xServer.injectKeyPress(XKeycode.KEY_SHIFT_L);
++                    xServer.injectKeyPress(key, c);
++                });
++                steps.add(() -> {
++                    xServer.injectKeyRelease(key);
++                    if (shift) xServer.injectKeyRelease(XKeycode.KEY_SHIFT_L);
++                });
++            }
++            else {
++                // anything else (ě, š, @, …): the same path Winlator uses for characters from Android keyboards
++                steps.add(() -> xServer.keyboard.onKeyEvent(
++                    new KeyEvent(SystemClock.uptimeMillis(), String.valueOf(c), -1, 0)));
++                steps.add(() -> {});
++            }
++        }
++        if (enter) {
++            steps.add(() -> xServer.injectKeyPress(XKeycode.KEY_ENTER));
++            steps.add(() -> xServer.injectKeyRelease(XKeycode.KEY_ENTER));
++        }
++        run(steps);
++    }
++
++    private static XKeycode standardKey(char c) {
++        if (c >= '0' && c <= '9') return XKeycode.valueOf("KEY_" + c);
++        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) return XKeycode.valueOf("KEY_" + Character.toUpperCase(c));
++        switch (c) {
++            case ' ': return XKeycode.KEY_SPACE;
++            case '.': return XKeycode.KEY_PERIOD;
++            case ',': return XKeycode.KEY_COMMA;
++            case '-': return XKeycode.KEY_MINUS;
++            case '/': return XKeycode.KEY_SLASH;
++            default: return null;
++        }
++    }
++
++    private void run(List<Runnable> steps) {
++        for (int i = 0; i < steps.size(); i++) handler.postDelayed(steps.get(i), (i + 1) * STEP_MS);
++    }
++}
 diff --git a/app/src/main/java/com/winlator/CsmUpdater.java b/app/src/main/java/com/winlator/CsmUpdater.java
 new file mode 100644
 index 0000000..dc63a8f
@@ -1369,7 +1525,7 @@ index dd126b1..1017983 100644
  
          drawerLayout = findViewById(R.id.DrawerLayout);
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..dfd3e4a 100644
+index 18acd68..5a55f32 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -115,6 +115,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -1414,38 +1570,41 @@ index 18acd68..dfd3e4a 100644
          if (intent.hasExtra("exec_path")) {
              AppUtils.RestartApplicationOptions options = new AppUtils.RestartApplicationOptions();
              options.containerId = container.id;
-@@ -596,6 +610,30 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -596,6 +610,33 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          touchpadView = new TouchpadView(this, xServer, capturePointerOnExternalMouse);
          touchpadView.setSensitivity(globalCursorSpeed);
          touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false)) {
 +            touchpadView.setDirectTouchMode(true);
 +            xServerView.getRenderer().setCustomView(true);
-+            final android.widget.TextView resetZoom = new android.widget.TextView(this);
-+            resetZoom.setText("↺");
-+            resetZoom.setTextSize(24);
-+            resetZoom.setTextColor(0xffffffff);
-+            resetZoom.setGravity(android.view.Gravity.CENTER);
-+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-+            bg.setColor(0xaa16332a);
-+            bg.setStroke(Math.round(2 * getResources().getDisplayMetrics().density), 0xccafebac);
-+            resetZoom.setBackground(bg);
-+            int size = Math.round(52 * getResources().getDisplayMetrics().density);
-+            int margin = Math.round(14 * getResources().getDisplayMetrics().density);
-+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(size, size, android.view.Gravity.TOP | android.view.Gravity.END);
-+            lp.setMargins(margin, margin, margin, margin);
++            final float dens = getResources().getDisplayMetrics().density;
++            final android.widget.TextView resetZoom = csmRoundButton("↺");
++            final android.widget.TextView keyboardButton = csmRoundButton("⌨");
++            final CsmKeyboard csmKeyboard = new CsmKeyboard(this, xServer);
++            keyboardButton.setOnClickListener(v -> csmKeyboard.show());
 +            resetZoom.setVisibility(View.GONE);
 +            resetZoom.setOnClickListener(v -> xServerView.getRenderer().resetView());
 +            final GLRenderer csmRenderer = xServerView.getRenderer();
 +            csmRenderer.setOnViewChanged(() -> runOnUiThread(() ->
 +                resetZoom.setVisibility(csmRenderer.isZoomedIn() ? View.VISIBLE : View.GONE)));
-+            rootView.post(() -> rootView.addView(resetZoom, lp));
++            final android.widget.LinearLayout csmButtons = new android.widget.LinearLayout(this);
++            csmButtons.setOrientation(android.widget.LinearLayout.HORIZONTAL);
++            int size = Math.round(52 * dens), gap = Math.round(10 * dens);
++            android.widget.LinearLayout.LayoutParams one = new android.widget.LinearLayout.LayoutParams(size, size);
++            one.setMargins(gap, 0, 0, 0);
++            csmButtons.addView(resetZoom, one);
++            csmButtons.addView(keyboardButton, new android.widget.LinearLayout.LayoutParams(one));
++            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
++                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
++                android.view.Gravity.TOP | android.view.Gravity.END);
++            int margin = Math.round(14 * dens);
++            lp.setMargins(margin, margin, margin, margin);
++            rootView.post(() -> rootView.addView(csmButtons, lp));
 +        }
          touchpadView.setFourFingersTapCallback(() -> {
              if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
          });
-@@ -716,7 +754,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -716,7 +757,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      private void updateCursorVisibility() {
          ControlsProfile profile = inputControlsView.getProfile();
@@ -1455,7 +1614,29 @@ index 18acd68..dfd3e4a 100644
      }
  
      private void extractGraphicsDriverFiles() {
-@@ -987,6 +1026,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -795,6 +837,21 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+         return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
+     }
+ 
++    private android.widget.TextView csmRoundButton(String label) {
++        float dens = getResources().getDisplayMetrics().density;
++        android.widget.TextView b = new android.widget.TextView(this);
++        b.setText(label);
++        b.setTextSize(24);
++        b.setTextColor(0xffffffff);
++        b.setGravity(android.view.Gravity.CENTER);
++        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
++        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
++        bg.setColor(0xaa16332a);
++        bg.setStroke(Math.round(2 * dens), 0xccafebac);
++        b.setBackground(bg);
++        return b;
++    }
++
+     @Override
+     public boolean dispatchKeyEvent(KeyEvent event) {
+         return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
+@@ -987,6 +1044,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
  
