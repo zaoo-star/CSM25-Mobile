@@ -70,7 +70,12 @@ jobs:
         run: |
           cd winlator-app
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          # Maven Central sometimes answers 429 (too many requests): retry with a pause
+          for attempt in 1 2 3 4; do
+            ./gradlew --no-daemon :app:assembleRelease && break
+            [ "$attempt" = 4 ] && exit 1
+            echo "Build attempt $attempt failed, retrying in 90 s"; sleep 90
+          done
 
       - name: Sign APK
         env:
