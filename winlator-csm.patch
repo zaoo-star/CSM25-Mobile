@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..902281c 100644
+index 5a2f248..427e520 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..902281c 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 61
-+        versionName "0.29-test"
++        versionCode 62
++        versionName "0.30-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..763800d
+index 0000000..b519047
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.29-test (cisla/pismena)
++CSM Mobile 0.30-test (jen CSM 27)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -1561,10 +1561,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..5acd820
+index 0000000..d59aa87
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,575 @@
+@@ -0,0 +1,578 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1628,7 +1628,9 @@ index 0000000..5acd820
 +            new int[]{Color.rgb(11,26,23),Color.rgb(22,51,39)}));
 +        title("⚽", 38, Color.rgb(215,255,194), 5, true);
 +        title("Czech Soccer Manager", 27, Color.WHITE, 7, true);
-+        edition = PreferenceManager.getDefaultSharedPreferences(activity).getString("csm_edition", "27");
++        // only CSM 27 is offered now (CSM 25 support stays in the code, the choice is hidden)
++        edition = "27";
++        PreferenceManager.getDefaultSharedPreferences(activity).edit().putString("csm_edition", "27").apply();
 +        subtitle = title("", 13, Color.rgb(172,223,174), 12, true);
 +        LinearLayout editions = new LinearLayout(activity);
 +        editions.setOrientation(LinearLayout.HORIZONTAL);
@@ -1641,6 +1643,7 @@ index 0000000..5acd820
 +        editions.addView(ed25, new LinearLayout.LayoutParams(dp(128), dp(46)));
 +        LinearLayout.LayoutParams edLp = new LinearLayout.LayoutParams(-2, -2);
 +        edLp.bottomMargin = dp(10);
++        editions.setVisibility(View.GONE);
 +        layout.addView(editions, edLp);
 +        message = title("", 16, Color.rgb(224,237,226), 13, false);
 +        bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);

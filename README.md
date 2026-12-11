@@ -14,8 +14,7 @@ Potřebuješ telefon s Androidem 8 nebo novějším a 64bit procesorem (ARM64, t
 2. Vyskočí **Google Play Protect** s hláškou „Nebezpečná aplikace byla zablokována / vytvořena pro starší verzi Androidu“.
    Klikni na menší text **„Přesto nainstalovat“** (ne na „Rozumím“).
    *Proč:* appka spouští Windows hru přes Wine a Android to dovolí jen appkám, které cílí na Android 9. Stejně to má Winlator i Termux.
-3. **CSM 27:** klikni na **SPUSTIT CSM 27**. Appka si sama zjistí na csmweb.net odkaz na oficiální instalačku (transfer.it), stáhne ji (392 MB), ověří a nainstaluje. Instalace 40 tisíc souborů běží s okýnkem průběhu a může trvat dlouho, nech telefon zapnutý. Když automatické stažení nevyjde, appka nabídne stažení přes prohlížeč a výběr souboru.
-4. **CSM 25:** appka si z oficiálního webu sama stáhne instalačku CSM 25.2 (488 MB), ověří ji a rozbalí.
+3. Klikni na **SPUSTIT CSM 27**. Appka si sama zjistí na csmweb.net odkaz na oficiální instalačku (transfer.it), stáhne ji (392 MB), ověří a nainstaluje. Instalace 40 tisíc souborů běží s okýnkem průběhu a může trvat dlouho, nech telefon zapnutý. Když automatické stažení nevyjde, appka nabídne stažení přes prohlížeč a výběr souboru.
 
 Hra **není** součástí APK. Appka stahuje pouze originální instalačku od autorů CSM.
 
