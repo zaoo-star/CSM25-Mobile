@@ -28,6 +28,7 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Ťuknutí | levý klik |
 | Dvě rychlá ťuknutí | dvojklik |
 | Rychlé táhnutí jedním prstem | posouvání seznamů (kolečko myši) |
+| Prst chvilku na místě | nad prstem se ukáže lupa se zvětšeným výřezem (Android 10+) |
 | Podržet prst ~0,5 s (telefon cvakne), pak táhnout a pustit | přetažení – např. hráče v sestavě na místo jiného hráče |
 | Ťuknutí dvěma prsty | pravý klik |
 | Roztažení / stažení dvěma prsty | přiblížení / oddálení (až 4×), funguje i když první prst už táhne |
@@ -41,6 +42,12 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Tlačítko Zpět | menu (ukončení hry) |
 
 Tip: tlačítkem pro celou obrazovku v horní liště CSM se hra roztáhne na celou výšku displeje.
+
+## Záloha kariéry
+
+Na úvodní obrazovce je **ZÁLOHOVAT KARIÉRU** – uloží do jednoho .zip (např. do Stažených) všechno, co hra po instalaci zapsala: uložené pozice, nastavení, složku `user`. **OBNOVIT ZÁLOHU** ji vrátí zpět (třeba po přeinstalaci appky nebo na jiném telefonu).
+
+Přenos na PC: v zipu je složka `CSM27` (nebo `CSM25`) – její obsah zkopíruj do složky, kde máš hru nainstalovanou na PC. Z PC na mobil: zabal soubory z PC do zipu se stejnou strukturou (`CSM27/...`) a obnov ho v appce.
 
 ## Když něco nejde
 

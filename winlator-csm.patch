@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..799b378 100644
+index 5a2f248..5ca0767 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..799b378 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 58
-+        versionName "0.26-test"
++        versionCode 59
++        versionName "0.27-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..79865bd
+index 0000000..27dec9f
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.26-test (auto stazeni CSM 27)
++CSM Mobile 0.27-test (zaloha, lupa)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -1059,6 +1059,151 @@ index 0000000..c44c7d5
 +        return result.equals(name) ? null : result;
 +    }
 +}
+diff --git a/app/src/main/java/com/winlator/CsmBackup.java b/app/src/main/java/com/winlator/CsmBackup.java
+new file mode 100644
+index 0000000..42cbeb0
+--- /dev/null
++++ b/app/src/main/java/com/winlator/CsmBackup.java
+@@ -0,0 +1,139 @@
++package com.winlator;
++
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.OutputStream;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipInputStream;
++import java.util.zip.ZipOutputStream;
++
++/**
++ * Career backup: everything the game wrote after it was installed (saves, settings, the user folder)
++ * goes into one zip, paths relative to drive C: (e.g. CSM27/user/...), so the same zip restores on the phone
++ * and its game folder can be copied into a PC installation.
++ */
++final class CsmBackup {
++    interface Progress { void update(String label, int percent); }
++
++    private static final String[] GAME_DIRS = {Csm27.GAME_DIR, CsmGameData.GAME_DIR};
++
++    private CsmBackup() {}
++
++    /** Drive C: of the CSM container, or null before the first start. */
++    static File driveC(android.content.Context context) {
++        for (com.winlator.container.Container c : new com.winlator.container.ContainerManager(context).getContainers()) {
++            if ("CSM Mobile".equals(c.getName())) {
++                File d = new File(c.getRootDir(), ".wine/drive_c");
++                return d.isDirectory() ? d : null;
++            }
++        }
++        return null;
++    }
++
++    /** The install marker of a game folder; files newer than it were written by the game. */
++    private static File marker(File gameDir) {
++        File m = new File(gameDir, Csm27.MARKER);
++        if (m.isFile()) return m;
++        m = new File(gameDir, CsmGameData.READY);
++        return m.isFile() ? m : null;
++    }
++
++    /** Files that belong to the player's career, as paths relative to drive C:. */
++    static List<String> collect(File driveC) {
++        List<String> out = new ArrayList<>();
++        for (String name : GAME_DIRS) {
++            File game = new File(driveC, name);
++            File m = marker(game);
++            if (m == null) continue;
++            long since = m.lastModified() + 2000;
++            walk(game, name, since, out, m);
++        }
++        File users = new File(driveC, "users");
++        File[] profiles = users.listFiles();
++        if (profiles != null) {
++            for (File profile : profiles) {
++                for (String sub : new String[]{"Documents", "My Documents", "AppData/Roaming", "AppData/Local", "Application Data"}) {
++                    File[] dirs = new File(profile, sub).listFiles();
++                    if (dirs == null) continue;
++                    for (File d : dirs) {
++                        String n = d.getName().toLowerCase(Locale.ROOT);
++                        if (d.isDirectory() && (n.contains("csm") || n.contains("soccer")))
++                            walk(d, "users/" + profile.getName() + "/" + sub + "/" + d.getName(), 0, out, null);
++                    }
++                }
++            }
++        }
++        return out;
++    }
++
++    private static void walk(File dir, String rel, long since, List<String> out, File skip) {
++        File[] files = dir.listFiles();
++        if (files == null) return;
++        for (File f : files) {
++            String r = rel + "/" + f.getName();
++            if (f.isDirectory()) {
++                // the user folder is always the player's, the rest only when changed after the install
++                walk(f, r, f.getName().equalsIgnoreCase("user") && rel.indexOf('/') < 0 ? 0 : since, out, skip);
++            } else if (f.isFile() && !f.equals(skip) && f.lastModified() >= since) {
++                out.add(r);
++            }
++        }
++    }
++
++    /** Writes the backup zip; returns the number of files. */
++    static int export(File driveC, OutputStream target, Progress progress) throws IOException {
++        List<String> files = collect(driveC);
++        if (files.isEmpty()) throw new IOException("Zatím není co zálohovat – nejdřív si ve hře ulož kariéru.");
++        byte[] buf = new byte[256 * 1024];
++        try (ZipOutputStream zip = new ZipOutputStream(target)) {
++            for (int i = 0; i < files.size(); i++) {
++                String rel = files.get(i);
++                File f = new File(driveC, rel);
++                ZipEntry e = new ZipEntry(rel);
++                e.setTime(f.lastModified());
++                zip.putNextEntry(e);
++                try (InputStream in = new FileInputStream(f)) {
++                    for (int n; (n = in.read(buf)) != -1;) zip.write(buf, 0, n);
++                }
++                zip.closeEntry();
++                progress.update("Zálohuji kariéru…", 100 * (i + 1) / files.size());
++            }
++        }
++        return files.size();
++    }
++
++    /** Restores a backup made by {@link #export}; returns the number of files. */
++    static int restore(File driveC, InputStream source, Progress progress) throws IOException {
++        String root = driveC.getCanonicalPath() + File.separator;
++        int count = 0;
++        byte[] buf = new byte[256 * 1024];
++        try (ZipInputStream zip = new ZipInputStream(source)) {
++            for (ZipEntry e; (e = zip.getNextEntry()) != null;) {
++                String name = e.getName().replace('\\', '/');
++                if (e.isDirectory()) continue;
++                String top = name.contains("/") ? name.substring(0, name.indexOf('/')) : "";
++                boolean allowed = top.equals("users");
++                for (String g : GAME_DIRS) allowed |= top.equalsIgnoreCase(g);
++                File out = new File(driveC, name);
++                if (!allowed || !out.getCanonicalPath().startsWith(root))
++                    throw new IOException("Tohle není záloha z CSM Mobile (" + name + ").");
++                File parent = out.getParentFile();
++                if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Nejde vytvořit složku " + parent.getName());
++                try (OutputStream o = new FileOutputStream(out)) {
++                    for (int n; (n = zip.read(buf)) != -1;) o.write(buf, 0, n);
++                }
++                if (e.getTime() > 0) out.setLastModified(e.getTime());
++                count++;
++                progress.update("Obnovuji zálohu… (" + count + " souborů)", -1);
++            }
++        }
++        if (count == 0) throw new IOException("Záloha je prázdná.");
++        return count;
++    }
++}
 diff --git a/app/src/main/java/com/winlator/CsmCrashLog.java b/app/src/main/java/com/winlator/CsmCrashLog.java
 new file mode 100644
 index 0000000..59afd58
@@ -1416,10 +1561,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..8172ebf
+index 0000000..5acd820
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,486 @@
+@@ -0,0 +1,575 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1454,6 +1599,8 @@ index 0000000..8172ebf
 +    static final String EXTRA_ARGS = "csm_args";
 +    static final String EXTRA_INSTALL = "csm_install";
 +    static final int REQ_PICK_CSM27 = 2701;
++    static final int REQ_BACKUP = 2702;
++    static final int REQ_RESTORE = 2703;
 +    private static final ExecutorService worker = Executors.newSingleThreadExecutor();
 +    private final MainActivity activity;
 +    private LinearLayout layout;
@@ -1539,8 +1686,23 @@ index 0000000..8172ebf
 +        LinearLayout.LayoutParams fastLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
 +        fastLp.topMargin = dp(6);
 +        layout.addView(fast, fastLp);
++        LinearLayout saves = new LinearLayout(activity);
++        saves.setOrientation(LinearLayout.HORIZONTAL);
++        saves.setGravity(Gravity.CENTER);
++        Button backup = new Button(activity);
++        backup.setText("ZÁLOHOVAT KARIÉRU");
++        backup.setOnClickListener(v -> askBackup());
++        Button restore = new Button(activity);
++        restore.setText("OBNOVIT ZÁLOHU");
++        restore.setOnClickListener(v -> askRestore());
++        saves.addView(backup, new LinearLayout.LayoutParams(dp(190), dp(46)));
++        saves.addView(restore, new LinearLayout.LayoutParams(dp(190), dp(46)));
++        layout.addView(saves, new LinearLayout.LayoutParams(-2, -2));
 +        title("Neoficiální balíček pro test • zachovává originální hru", 12, 0xffafc6b6, 0, false);
-+        activity.setContentView(layout);
++        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
++        scroll.setFillViewport(true);
++        scroll.addView(layout, new android.widget.FrameLayout.LayoutParams(-1, -2));
++        activity.setContentView(scroll);
 +        PreferenceManager.getDefaultSharedPreferences(activity).edit()
 +            .putBoolean("move_cursor_to_touchpoint", true).putBoolean("use_android_clipboard_on_wine", false).apply();
 +        alternate = PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("csm_alternate_graphics", false);
@@ -1647,7 +1809,79 @@ index 0000000..8172ebf
 +        catch (Exception e) { message.setText("Nejde otevřít výběr souboru: " + e.getMessage()); }
 +    }
 +
++    private void askBackup() {
++        if (running) return;
++        File drive = CsmBackup.driveC(activity);
++        if (drive == null) {
++            message.setText("Zatím není co zálohovat – nejdřív si ve hře ulož kariéru.");
++            return;
++        }
++        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
++        i.addCategory(Intent.CATEGORY_OPENABLE);
++        i.setType("application/zip");
++        String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.ROOT).format(new java.util.Date());
++        i.putExtra(Intent.EXTRA_TITLE, "CSM-zaloha-" + stamp + ".zip");
++        try { activity.startActivityForResult(i, REQ_BACKUP); }
++        catch (Exception e) { message.setText("Nejde otevřít ukládání souboru: " + e.getMessage()); }
++    }
++
++    private void askRestore() {
++        if (running) return;
++        if (CsmBackup.driveC(activity) == null) {
++            message.setText("Nejdřív jednou spusť hru, pak jde obnovit záloha.");
++            return;
++        }
++        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
++        i.addCategory(Intent.CATEGORY_OPENABLE);
++        i.setType("*/*");
++        try { activity.startActivityForResult(i, REQ_RESTORE); }
++        catch (Exception e) { message.setText("Nejde otevřít výběr souboru: " + e.getMessage()); }
++    }
++
++    private void runSaves(boolean backup, android.net.Uri uri) {
++        if (running) return;
++        running = true; start.setEnabled(false);
++        worker.execute(() -> {
++            try {
++                File drive = CsmBackup.driveC(activity);
++                if (drive == null) throw new java.io.IOException("Hra ještě není připravená.");
++                int n;
++                if (backup) {
++                    try (java.io.OutputStream out = activity.getContentResolver().openOutputStream(uri)) {
++                        if (out == null) throw new java.io.IOException("Soubor nejde zapsat.");
++                        n = CsmBackup.export(drive, out, this::update);
++                    }
++                } else {
++                    try (java.io.InputStream in = activity.getContentResolver().openInputStream(uri)) {
++                        if (in == null) throw new java.io.IOException("Soubor nejde otevřít.");
++                        n = CsmBackup.restore(drive, in, this::update);
++                    }
++                }
++                final int count = n;
++                activity.runOnUiThread(() -> {
++                    running = false; start.setEnabled(true); bar.setVisibility(View.INVISIBLE);
++                    message.setText(backup ? "Kariéra zazálohovaná (" + count + " souborů)."
++                                           : "Záloha obnovená (" + count + " souborů). Můžeš hrát.");
++                });
++            } catch (Exception e) {
++                Log.e("CSM", backup ? "backup failed" : "restore failed", e);
++                if (backup) {
++                    try { android.provider.DocumentsContract.deleteDocument(activity.getContentResolver(), uri); } catch (Exception ignored) {}
++                }
++                activity.runOnUiThread(() -> {
++                    running = false; start.setEnabled(true); bar.setVisibility(View.INVISIBLE);
++                    message.setText((backup ? "Záloha se nepovedla:\n" : "Obnovení se nepovedlo:\n") + e.getMessage());
++                });
++            }
++        });
++    }
++
 +    boolean onActivityResult(int requestCode, int resultCode, Intent data) {
++        if (requestCode == REQ_BACKUP || requestCode == REQ_RESTORE) {
++            if (resultCode == android.app.Activity.RESULT_OK && data != null && data.getData() != null)
++                runSaves(requestCode == REQ_BACKUP, data.getData());
++            return true;
++        }
 +        if (requestCode != REQ_PICK_CSM27) return false;
 +        if (resultCode == android.app.Activity.RESULT_OK && data != null && data.getData() != null) importFrom(data.getData(), null);
 +        return true;
@@ -2348,7 +2582,7 @@ index dd126b1..5b8d94a 100644
              if (openFileCallback != null) {
                  openFileCallback.call(data.getData());
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..647390b 100644
+index 18acd68..5324444 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -115,6 +115,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -2441,13 +2675,14 @@ index 18acd68..647390b 100644
          if (intent.hasExtra("exec_path")) {
              AppUtils.RestartApplicationOptions options = new AppUtils.RestartApplicationOptions();
              options.containerId = container.id;
-@@ -596,6 +625,40 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -596,6 +625,41 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          touchpadView = new TouchpadView(this, xServer, capturePointerOnExternalMouse);
          touchpadView.setSensitivity(globalCursorSpeed);
          touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
 +        if (getIntent().getBooleanExtra(CsmHome.EXTRA_GAME, false)) {
 +            touchpadView.setDirectTouchMode(true);
 +            xServerView.getRenderer().setCustomView(true);
++            touchpadView.setMagnifierSource(xServerView);
 +            final float dens = getResources().getDisplayMetrics().density;
 +            final android.widget.TextView resetZoom = csmRoundButton("↺");
 +            final android.widget.TextView keyboardButton = csmRoundButton("⌨");
@@ -2482,7 +2717,7 @@ index 18acd68..647390b 100644
          touchpadView.setFourFingersTapCallback(() -> {
              if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
          });
-@@ -716,7 +779,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -716,7 +780,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      private void updateCursorVisibility() {
          ControlsProfile profile = inputControlsView.getProfile();
@@ -2492,7 +2727,7 @@ index 18acd68..647390b 100644
      }
  
      private void extractGraphicsDriverFiles() {
-@@ -795,6 +859,37 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -795,6 +860,37 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
      }
  
@@ -2530,7 +2765,7 @@ index 18acd68..647390b 100644
      @Override
      public boolean dispatchKeyEvent(KeyEvent event) {
          return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
-@@ -987,6 +1082,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -987,6 +1083,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
  
@@ -2674,7 +2909,7 @@ index b144c9f..4bbfb5f 100644
              }
          }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..5424960 100644
+index 89dd3fe..b678865 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -4,6 +4,7 @@ import android.content.Context;
@@ -2685,7 +2920,7 @@ index 89dd3fe..5424960 100644
  import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
-@@ -41,6 +42,79 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -41,6 +42,115 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
      private Runnable fourFingersTapCallback;
      private final float[] xform = XForm.getInstance();
  
@@ -2702,6 +2937,42 @@ index 89dd3fe..5424960 100644
 +    private Finger dtFinger;
 +    private float dtScrollAccum = 0;
 +    private final Runnable dtLongPress = this::directTouchLongPress;
++    // Magnifier above the finger while it is held still or drags, to see what exactly is under it.
++    private static final int DT_MAGNIFIER_MS = 220;
++    private View magnifierSource;
++    private android.widget.Magnifier magnifier;
++    private final Runnable dtMagnifierShow = () -> {
++        if ((dtState == DT_PENDING || dtState == DT_DRAG) && dtFinger != null && dtFinger.travelDistance() < DT_SLOP * 2) magnifierShow(dtFinger);
++    };
++
++    /** The game picture view; the magnifier copies its pixels (Android 10+). */
++    public void setMagnifierSource(View source) { magnifierSource = source; }
++
++    private void magnifierShow(Finger f) {
++        if (magnifierSource == null || android.os.Build.VERSION.SDK_INT < 29 || f == null) return;
++        try {
++            if (magnifier == null) {
++                float d = getResources().getDisplayMetrics().density;
++                magnifier = new android.widget.Magnifier.Builder(magnifierSource)
++                    .setSize(Math.round(170 * d), Math.round(96 * d))
++                    .setInitialZoom(2.2f)
++                    .setCornerRadius(14 * d)
++                    .setDefaultSourceToMagnifierOffset(0, -Math.round(95 * d))
++                    .build();
++            }
++            int[] a = new int[2], b = new int[2];
++            getLocationOnScreen(a);
++            magnifierSource.getLocationOnScreen(b);
++            magnifier.show(f.vx + a[0] - b[0], f.vy + a[1] - b[1]);
++        } catch (Throwable t) {
++            magnifierSource = null; // not supported on this phone: stay without it
++        }
++    }
++
++    private void magnifierHide() {
++        removeCallbacks(dtMagnifierShow);
++        if (magnifier != null) magnifier.dismiss();
++    }
 +    private boolean pinchStarted, pinchActive, threeFingers;
 +    private float pinchD0, pinchMidX0, pinchMidY0, pinchContentX, pinchContentY, pinchZoom0;
 +
@@ -2765,11 +3036,12 @@ index 89dd3fe..5424960 100644
      public TouchpadView(Context context, XServer xServer, boolean capturePointerOnExternalMouse) {
          super(context);
          this.xServer = xServer;
-@@ -96,19 +170,25 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -96,19 +206,28 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          private int lastY;
          private final long touchTime;
  
 +        private float sx, sy; // position in X-screen units before the CSM zoom/pan
++        private float vx, vy; // position on this view in pixels (for the magnifier)
 +
          public Finger(float x, float y) {
 -            float[] transformedPoint = XForm.transformPoint(xform, x, y);
@@ -2778,6 +3050,7 @@ index 89dd3fe..5424960 100644
              this.y = this.startY = this.lastY = (int)transformedPoint[1];
 +            this.sx = transformedPoint[2];
 +            this.sy = transformedPoint[3];
++            this.vx = x; this.vy = y;
              touchTime = System.currentTimeMillis();
          }
  
@@ -2785,6 +3058,7 @@ index 89dd3fe..5424960 100644
              lastX = this.x;
              lastY = this.y;
 -            float[] transformedPoint = XForm.transformPoint(xform, x, y);
++            this.vx = x; this.vy = y;
 +            float[] transformedPoint = toXServer(x, y);
              this.x = (int)transformedPoint[0];
              this.y = (int)transformedPoint[1];
@@ -2793,7 +3067,7 @@ index 89dd3fe..5424960 100644
          }
  
          private int deltaX() {
-@@ -151,10 +231,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -151,10 +270,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                  scrolling = false;
                  fingers[pointerId] = new Finger(event.getX(actionIndex), event.getY(actionIndex));
                  numFingers++;
@@ -2806,7 +3080,7 @@ index 89dd3fe..5424960 100644
                      if (isEnabled()) xServer.injectPointerMove((int)transformedPoint[0], (int)transformedPoint[1]);
                  }
                  else {
-@@ -184,6 +265,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -184,6 +304,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                  }
                  break;
              case MotionEvent.ACTION_CANCEL:
@@ -2814,7 +3088,7 @@ index 89dd3fe..5424960 100644
                  for (byte i = 0; i < MAX_FINGERS; i++) fingers[i] = null;
                  numFingers = 0;
                  break;
-@@ -193,6 +275,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -193,6 +314,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
      }
  
      private void handleFingerUp(Finger finger1) {
@@ -2822,7 +3096,7 @@ index 89dd3fe..5424960 100644
          switch (numFingers) {
              case 1:
                  if (finger1.isTap()) {
-@@ -220,6 +303,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -220,6 +342,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
  
      private void handleFingerMove(Finger finger1) {
          if (!isEnabled()) return;
@@ -2830,7 +3104,7 @@ index 89dd3fe..5424960 100644
          boolean skipPointerMove = false;
  
          Finger finger2 = numFingers == 2 ? findSecondFinger(finger1) : null;
-@@ -351,6 +435,140 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -351,6 +474,147 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          return moveCursorToTouchpoint;
      }
  
@@ -2847,10 +3121,13 @@ index 89dd3fe..5424960 100644
 +            if (isEnabled()) xServer.injectPointerMove(finger.x, finger.y);
 +            removeCallbacks(dtLongPress);
 +            postDelayed(dtLongPress, DT_GRAB_MS);
++            removeCallbacks(dtMagnifierShow);
++            postDelayed(dtMagnifierShow, DT_MAGNIFIER_MS);
 +        }
 +        else if (dtState == DT_PENDING || dtState == DT_IDLE || dtState == DT_MULTI || dtState == DT_SCROLL || dtState == DT_DRAG) {
 +            // a second finger always means zoom, even when the first one already started to scroll or drag
 +            removeCallbacks(dtLongPress);
++            magnifierHide();
 +            if (dtState == DT_DRAG && xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT))
 +                xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
 +            if (dtState != DT_MULTI) { pinchActive = false; threeFingers = false; }
@@ -2881,6 +3158,7 @@ index 89dd3fe..5424960 100644
 +                    xServer.injectPointerMove(finger.x, finger.y);
 +                }
 +                else {
++                    magnifierHide();
 +                    dtState = DT_SCROLL;
 +                    dtScrollAccum = finger.y - finger.startY;
 +                    directTouchScroll();
@@ -2892,6 +3170,7 @@ index 89dd3fe..5424960 100644
 +                return true;
 +            case DT_DRAG:
 +                xServer.injectPointerMove(finger.x, finger.y);
++                magnifierShow(finger);
 +                return true;
 +            default:
 +                return true;
@@ -2944,6 +3223,7 @@ index 89dd3fe..5424960 100644
 +        if (dtState == DT_IDLE) return false;
 +        if (finger != dtFinger) return true;
 +        removeCallbacks(dtLongPress);
++        magnifierHide();
 +        if (isEnabled()) {
 +            if (dtState == DT_PENDING && pointerButtonLeftEnabled) {
 +                xServer.injectPointerMove(finger.startX, finger.startY);
@@ -2962,6 +3242,7 @@ index 89dd3fe..5424960 100644
 +
 +    private void directTouchCancel() {
 +        removeCallbacks(dtLongPress);
++        magnifierHide();
 +        if (dtState == DT_DRAG && xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT))
 +            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
 +        dtState = DT_IDLE;
