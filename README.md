@@ -28,7 +28,7 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Ťuknutí | levý klik |
 | Dvě rychlá ťuknutí | dvojklik |
 | Rychlé táhnutí jedním prstem | posouvání seznamů (kolečko myši) |
-| Prst chvilku na místě | nad prstem se ukáže lupa se zvětšeným výřezem (Android 10+) |
+| Tlačítko 🔍 pod klávesnicí | zapne / vypne lupu: s ní se při podržení prstu ukáže nad prstem zvětšený výřez (Android 10+) |
 | Podržet prst ~0,5 s (telefon cvakne), pak táhnout a pustit | přetažení – např. hráče v sestavě na místo jiného hráče |
 | Ťuknutí dvěma prsty | pravý klik |
 | Roztažení / stažení dvěma prsty | přiblížení / oddálení (až 4×), funguje i když první prst už táhne |
@@ -38,7 +38,7 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Ťuknutí třemi prsty | zpět na celé okno hry |
 | Ťuknutí do políčka ve hře | sama se otevře numerická klávesnice; čísla se píšou rovnou do hry, Enter potvrdí |
 | Tlačítko ⌨ vpravo nahoře | otevře/zavře numerickou klávesnici; **podržením** psaní textu (jména apod.) |
-| Tlačítko ↩ | zpět na předchozí obrazovku (jako pravé tlačítko myši) |
+| Tlačítko ↩ vpravo dole | zpět na předchozí obrazovku (jako pravé tlačítko myši) |
 | Tlačítko Zpět | menu (ukončení hry) |
 
 Tip: tlačítkem pro celou obrazovku v horní liště CSM se hra roztáhne na celou výšku displeje.

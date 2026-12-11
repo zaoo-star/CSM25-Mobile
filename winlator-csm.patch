@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..5ca0767 100644
+index 5a2f248..e7a7c23 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..5ca0767 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 59
-+        versionName "0.27-test"
++        versionCode 60
++        versionName "0.28-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..27dec9f
+index 0000000..07535e3
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.27-test (zaloha, lupa)
++CSM Mobile 0.28-test (tlacitko lupy)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -2582,7 +2582,7 @@ index dd126b1..5b8d94a 100644
              if (openFileCallback != null) {
                  openFileCallback.call(data.getData());
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..5324444 100644
+index 18acd68..460aa1c 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -115,6 +115,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -2675,7 +2675,7 @@ index 18acd68..5324444 100644
          if (intent.hasExtra("exec_path")) {
              AppUtils.RestartApplicationOptions options = new AppUtils.RestartApplicationOptions();
              options.containerId = container.id;
-@@ -596,6 +625,41 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -596,6 +625,58 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          touchpadView = new TouchpadView(this, xServer, capturePointerOnExternalMouse);
          touchpadView.setSensitivity(globalCursorSpeed);
          touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
@@ -2691,6 +2691,18 @@ index 18acd68..5324444 100644
 +            keyboardButton.setOnClickListener(v -> csmKeyboard.toggleNumbers());
 +            keyboardButton.setOnLongClickListener(v -> { csmKeyboard.show(); return true; });
 +            backButton.setOnClickListener(v -> csmKeyboard.back());
++            final android.widget.TextView magnifierButton = csmRoundButton("🔍");
++            magnifierButton.setTextSize(20);
++            final boolean[] magnifierOn = {preferences.getBoolean("csm_magnifier", false)};
++            touchpadView.setMagnifierEnabled(magnifierOn[0]);
++            magnifierButton.setAlpha(magnifierOn[0] ? 1f : 0.45f);
++            magnifierButton.setOnClickListener(v -> {
++                magnifierOn[0] = !magnifierOn[0];
++                preferences.edit().putBoolean("csm_magnifier", magnifierOn[0]).apply();
++                touchpadView.setMagnifierEnabled(magnifierOn[0]);
++                magnifierButton.setAlpha(magnifierOn[0] ? 1f : 0.45f);
++                android.widget.Toast.makeText(this, magnifierOn[0] ? "Lupa zapnutá (podrž prst)" : "Lupa vypnutá", android.widget.Toast.LENGTH_SHORT).show();
++            });
 +            getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
 +            if (!getIntent().getBooleanExtra(CsmHome.EXTRA_INSTALL, false) && getIntent().hasExtra("exec_path"))
 +                csmKeyboard.attachNumberPad(rootView, new File(getIntent().getStringExtra("exec_path")).getParentFile());
@@ -2705,7 +2717,7 @@ index 18acd68..5324444 100644
 +            android.widget.LinearLayout.LayoutParams one = new android.widget.LinearLayout.LayoutParams(size, size);
 +            one.setMargins(0, 0, 0, gap);
 +            csmButtons.addView(keyboardButton, one);
-+            csmButtons.addView(backButton, new android.widget.LinearLayout.LayoutParams(one));
++            csmButtons.addView(magnifierButton, new android.widget.LinearLayout.LayoutParams(one));
 +            csmButtons.addView(resetZoom, new android.widget.LinearLayout.LayoutParams(one));
 +            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
 +                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -2713,11 +2725,16 @@ index 18acd68..5324444 100644
 +            int margin = Math.round(14 * dens);
 +            lp.setMargins(margin, margin, margin, margin);
 +            rootView.post(() -> rootView.addView(csmButtons, lp));
++            // back button on its own, bottom right
++            android.widget.FrameLayout.LayoutParams backLp = new android.widget.FrameLayout.LayoutParams(size, size,
++                android.view.Gravity.BOTTOM | android.view.Gravity.END);
++            backLp.setMargins(margin, margin, margin, margin);
++            rootView.post(() -> rootView.addView(backButton, backLp));
 +        }
          touchpadView.setFourFingersTapCallback(() -> {
              if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
          });
-@@ -716,7 +780,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -716,7 +797,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      private void updateCursorVisibility() {
          ControlsProfile profile = inputControlsView.getProfile();
@@ -2727,7 +2744,7 @@ index 18acd68..5324444 100644
      }
  
      private void extractGraphicsDriverFiles() {
-@@ -795,6 +860,37 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -795,6 +877,37 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
      }
  
@@ -2765,7 +2782,7 @@ index 18acd68..5324444 100644
      @Override
      public boolean dispatchKeyEvent(KeyEvent event) {
          return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
-@@ -987,6 +1083,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -987,6 +1100,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
  
@@ -2909,7 +2926,7 @@ index b144c9f..4bbfb5f 100644
              }
          }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..b678865 100644
+index 89dd3fe..8b52173 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -4,6 +4,7 @@ import android.content.Context;
@@ -2920,7 +2937,7 @@ index 89dd3fe..b678865 100644
  import android.view.InputDevice;
  import android.view.MotionEvent;
  import android.view.View;
-@@ -41,6 +42,115 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -41,6 +42,122 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
      private Runnable fourFingersTapCallback;
      private final float[] xform = XForm.getInstance();
  
@@ -2948,8 +2965,15 @@ index 89dd3fe..b678865 100644
 +    /** The game picture view; the magnifier copies its pixels (Android 10+). */
 +    public void setMagnifierSource(View source) { magnifierSource = source; }
 +
++    private boolean magnifierEnabled = false;
++    /** Switched by the lupa button in the game; off = no magnifier at all. */
++    public void setMagnifierEnabled(boolean enabled) {
++        magnifierEnabled = enabled;
++        if (!enabled) magnifierHide();
++    }
++
 +    private void magnifierShow(Finger f) {
-+        if (magnifierSource == null || android.os.Build.VERSION.SDK_INT < 29 || f == null) return;
++        if (!magnifierEnabled || magnifierSource == null || android.os.Build.VERSION.SDK_INT < 29 || f == null) return;
 +        try {
 +            if (magnifier == null) {
 +                float d = getResources().getDisplayMetrics().density;
@@ -3036,7 +3060,7 @@ index 89dd3fe..b678865 100644
      public TouchpadView(Context context, XServer xServer, boolean capturePointerOnExternalMouse) {
          super(context);
          this.xServer = xServer;
-@@ -96,19 +206,28 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -96,19 +213,28 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          private int lastY;
          private final long touchTime;
  
@@ -3067,7 +3091,7 @@ index 89dd3fe..b678865 100644
          }
  
          private int deltaX() {
-@@ -151,10 +270,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -151,10 +277,11 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                  scrolling = false;
                  fingers[pointerId] = new Finger(event.getX(actionIndex), event.getY(actionIndex));
                  numFingers++;
@@ -3080,7 +3104,7 @@ index 89dd3fe..b678865 100644
                      if (isEnabled()) xServer.injectPointerMove((int)transformedPoint[0], (int)transformedPoint[1]);
                  }
                  else {
-@@ -184,6 +304,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -184,6 +311,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
                  }
                  break;
              case MotionEvent.ACTION_CANCEL:
@@ -3088,7 +3112,7 @@ index 89dd3fe..b678865 100644
                  for (byte i = 0; i < MAX_FINGERS; i++) fingers[i] = null;
                  numFingers = 0;
                  break;
-@@ -193,6 +314,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -193,6 +321,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
      }
  
      private void handleFingerUp(Finger finger1) {
@@ -3096,7 +3120,7 @@ index 89dd3fe..b678865 100644
          switch (numFingers) {
              case 1:
                  if (finger1.isTap()) {
-@@ -220,6 +342,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -220,6 +349,7 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
  
      private void handleFingerMove(Finger finger1) {
          if (!isEnabled()) return;
@@ -3104,7 +3128,7 @@ index 89dd3fe..b678865 100644
          boolean skipPointerMove = false;
  
          Finger finger2 = numFingers == 2 ? findSecondFinger(finger1) : null;
-@@ -351,6 +474,147 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
+@@ -351,6 +481,147 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
          return moveCursorToTouchpoint;
      }
  
