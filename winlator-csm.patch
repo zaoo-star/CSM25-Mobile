@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..c6e7f6a 100644
+index 5a2f248..4f9b0dd 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..c6e7f6a 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 63
-+        versionName "0.31-test"
++        versionCode 64
++        versionName "0.32-test"
      }
  
      buildTypes {
@@ -649,11 +649,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..bb0dc88
+index 0000000..a0b1dd2
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1 @@
-+CSM Mobile 0.31-test (nove menu)
++CSM Mobile 0.32-test (bez falesnych padu)
 diff --git a/app/src/main/java/com/winlator/Csm27.java b/app/src/main/java/com/winlator/Csm27.java
 new file mode 100644
 index 0000000..40ca2e1
@@ -1206,10 +1206,10 @@ index 0000000..42cbeb0
 +}
 diff --git a/app/src/main/java/com/winlator/CsmCrashLog.java b/app/src/main/java/com/winlator/CsmCrashLog.java
 new file mode 100644
-index 0000000..59afd58
+index 0000000..72851dc
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmCrashLog.java
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,189 @@
 +package com.winlator;
 +
 +import android.content.Context;
@@ -1351,7 +1351,9 @@ index 0000000..59afd58
 +    static String lastCrash(Context context) {
 +        File dir = context.getApplicationContext().getFilesDir();
 +        File running = new File(dir, RUNNING), crash = new File(dir, CRASH), log = new File(dir, LOGCAT);
-+        if (!running.exists() && !crash.exists()) return null;
++        // only a real crash of the app counts; a game closed by swiping the app away or by Android is not a crash
++        running.delete();
++        if (!crash.exists()) return null;
 +        StringBuilder s = new StringBuilder();
 +        s.append("CSM Mobile – hlášení o pádu\n");
 +        s.append("Zařízení: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
@@ -1372,6 +1374,7 @@ index 0000000..59afd58
 +            String last = full.length() > 6000 ? full.substring(full.length() - 6000) : full;
 +            s.append("\n--- Konec logu ---\n").append(last);
 +        }
++        crash.delete(); // shown once; the copy button keeps the text
 +        return s.toString();
 +    }
 +
@@ -1561,10 +1564,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..9993016
+index 0000000..76f21ed
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,683 @@
+@@ -0,0 +1,678 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1737,6 +1740,14 @@ index 0000000..9993016
 +        catch (Exception ignored) {}
 +        TextView footer = title(version + "neoficiální balíček • hra zůstává originální", 12, 0xff8fb59a, 0, false);
 +        ((LinearLayout.LayoutParams) footer.getLayoutParams()).topMargin = dp(22);
++        // hidden for players, handy for support: long press on the version copies the last report
++        footer.setOnLongClickListener(v -> {
++            String r = CsmCrashLog.startupReport(activity);
++            android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
++            cm.setPrimaryClip(android.content.ClipData.newPlainText("CSM hlaseni", r));
++            android.widget.Toast.makeText(activity, "Hlášení je ve schránce (" + r.length() + " znaků)", android.widget.Toast.LENGTH_LONG).show();
++            return true;
++        });
 +        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
 +        scroll.setFillViewport(true);
 +        scroll.addView(layout, new android.widget.FrameLayout.LayoutParams(-1, -2));
@@ -1748,7 +1759,7 @@ index 0000000..9993016
 +        checkForUpdate();
 +        final String crashReport = CsmCrashLog.lastCrash(activity);
 +        if (crashReport != null) {
-+            message.setText("Hra minule spadla. Zkopíruj hlášení a pošli ho.\nKdyž se to opakuje, vypni Rychlý režim.");
++            message.setText("Appka minule spadla. Zkopíruj hlášení a pošli ho.\nKdyž se to opakuje, vypni Rychlý režim.");
 +            Button copy = new Button(activity);
 +            copy.setText("📋  Zkopírovat hlášení o chybě");
 +            copy.setOnClickListener(v -> {
@@ -1758,7 +1769,6 @@ index 0000000..9993016
 +            });
 +            style(copy, WARNING);
 +            layout.addView(copy, layout.indexOfChild(start), btn(54));
-+            alternative.setVisibility(View.VISIBLE);
 +        } else if (activity.getIntent().getBooleanExtra(EXTRA_INSTALL, false)) {
 +            // back from the silent CSM 27 installer: prepare() checks the result and starts the game
 +            message.setText("Instalace CSM 27 doběhla, kontroluji…");
@@ -1766,7 +1776,7 @@ index 0000000..9993016
 +        } else if (activity.getIntent().getBooleanExtra(EXTRA_CRASH, false)) {
 +            android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
 +            if (prefs.getBoolean("csm_last_helper", false)) prefs.edit().putBoolean("csm_no_helper", true).apply();
-+            message.setText("Hra se nedostala do okna.\nZkopíruj hlášení a pošli ho, nebo zkus jinou grafiku.");
++            message.setText("Hra se nedostala do okna.\nZkopíruj hlášení a pošli ho.");
 +            final String report = CsmCrashLog.startupReport(activity);
 +            Button copyStart = new Button(activity);
 +            copyStart.setText("📋  Zkopírovat hlášení");
@@ -1777,20 +1787,8 @@ index 0000000..9993016
 +            });
 +            style(copyStart, WARNING);
 +            layout.addView(copyStart, layout.indexOfChild(start), btn(54));
-+            alternative.setVisibility(View.VISIBLE);
 +        } else if (activity.getIntent().getBooleanExtra(EXTRA_IDLE, false)) {
 +            message.setText("Připraveno ke hře.");
-+            final String idleReport = CsmCrashLog.startupReport(activity);
-+            Button copyIdle = new Button(activity);
-+            copyIdle.setText("📋  Zkopírovat hlášení");
-+            copyIdle.setOnClickListener(v -> {
-+                android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-+                cm.setPrimaryClip(android.content.ClipData.newPlainText("CSM hlaseni", idleReport));
-+                android.widget.Toast.makeText(activity, "Hlášení je ve schránce (" + idleReport.length() + " znaků)", android.widget.Toast.LENGTH_LONG).show();
-+            });
-+            style(copyIdle, WARNING);
-+            layout.addView(copyIdle, layout.indexOfChild(start), btn(54));
-+            alternative.setVisibility(View.VISIBLE);
 +        } else {
 +            // The one-time download/prepare flow starts automatically after opening the APK.
 +            layout.post(this::boot);
