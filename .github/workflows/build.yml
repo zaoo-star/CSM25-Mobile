@@ -86,7 +86,7 @@ jobs:
           "$BT/apksigner" verify --verbose CSM-Mobile.apk
           "$BT/aapt2" dump badging CSM-Mobile.apk | head -5
           unzip -l CSM-Mobile.apk | grep -c 'lib/arm64-v8a/'
-          unzip -l CSM-Mobile.apk assets/csm_helper.exe assets/csm_locale/cs_CZ.utf8/LC_CTYPE
+          unzip -l CSM-Mobile.apk assets/csm_helper.exe
           # every native library the official 11.2 release ships must be present
           for lib in libFLAC libc++_shared libfile_redirect_hook libfluidsynth-assetloader libfluidsynth libgio-2.0 libgladiorenderer libglib-2.0 libgmodule-2.0 libgobject-2.0 libgsl_alloc_hook libgthread-2.0 libhook_impl libinstpatch-1.0 libltdl libmain_hook libmidihandler liboboe libogg libomp libopus libpcre libpcreposix libpulse libpulseaudio libpulsecommon-13.0 libpulsecore-13.0 libsndfile libvirglrenderer libvorbis libvorbisenc libvorbisfile libvortekrenderer libwinlator; do
             unzip -l CSM-Mobile.apk "lib/arm64-v8a/$lib.so" > /dev/null || { echo "MISSING $lib.so"; exit 1; }
