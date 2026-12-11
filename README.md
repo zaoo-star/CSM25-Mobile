@@ -28,8 +28,7 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Ťuknutí | levý klik |
 | Dvě rychlá ťuknutí | dvojklik |
 | Rychlé táhnutí jedním prstem | posouvání seznamů (kolečko myši) |
-| Podržet chvilku a pak táhnout | přetažení |
-| Podržet ~0,6 s | pravý klik (telefon cvakne) |
+| Podržet prst ~0,5 s (telefon cvakne), pak táhnout a pustit | přetažení – např. hráče v sestavě na místo jiného hráče |
 | Ťuknutí dvěma prsty | pravý klik |
 | Roztažení / stažení dvěma prsty | přiblížení / oddálení (až 4×) |
 | Tažení dvěma prsty | posun přiblíženého obrazu |
