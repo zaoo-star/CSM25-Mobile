@@ -41,7 +41,7 @@ Tip: tlačítkem pro celou obrazovku v horní liště CSM se hra roztáhne na ce
 
 ## Když něco nejde
 
-Na úvodní obrazovce je přepínač **Rychlý režim** (výchozí zapnuto): hra běží plynuleji a rychleji startuje. Když by padala, vypni ho – bezpečný režim je pomalejší, ale nejstabilnější.
+Na úvodní obrazovce je přepínač **Rychlý režim** (výchozí zapnuto). Když by hra padala, vypni ho – bezpečný režim je pomalejší, ale nejstabilnější.
 
 
 Když hra spadne, při dalším otevření appka ukáže tlačítko **ZKOPÍROVAT HLÁŠENÍ O CHYBĚ**. To pošli autorovi appky.
