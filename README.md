@@ -36,7 +36,9 @@ Aktualizace: od verze 0.8 appka po otevření sama zjistí, jestli je venku nov�
 | Stažení prstů až na doraz | obraz se sám vrátí na celé okno hry |
 | Tlačítko ↺ vpravo nahoře (jen když je přiblíženo) | zpět na celé okno hry |
 | Ťuknutí třemi prsty | zpět na celé okno hry |
-| Tlačítko ⌨ vpravo nahoře | psaní textu a čísel do hry + klávesy ⌫, Mezerník, Esc, Enter |
+| Ťuknutí do políčka ve hře | sama se otevře numerická klávesnice; čísla se píšou rovnou do hry, Enter potvrdí |
+| Tlačítko ⌨ vpravo nahoře | otevře/zavře numerickou klávesnici; **podržením** psaní textu (jména apod.) |
+| Tlačítko ↩ | zpět na předchozí obrazovku (jako pravé tlačítko myši) |
 | Tlačítko Zpět | menu (ukončení hry) |
 
 Tip: tlačítkem pro celou obrazovku v horní liště CSM se hra roztáhne na celou výšku displeje.
@@ -54,6 +56,7 @@ Pokud se hra nedostane do okna, zkus **ZKUSIT JINOU GRAFIKU**.
 - Základ je [Winlator](https://github.com/brunodev85/winlator-app) (LGPL-2.1, commit `f8a211ce`), upravený tak, aby po otevření rovnou připravil a spustil CSM.
 - `winlator-csm.patch` obsahuje všechny úpravy (spouštěč CSM, dotykové ovládání, zoom, hlášení o pádech).
 - APK se staví automaticky přes GitHub Actions (`.github/workflows/build.yml`): stáhne Winlator na daném commitu, aplikuje patch, přesune privátní cesty na `cz.csm.mobil` (`relocate_native.py`), zkompiluje Javu i nativní knihovny a APK podepíše.
+- `tools/csm_helper.c` je malý pomocný program pro Windows, který ve Wine spustí hru a hlídá, jestli je textový kurzor v nějakém políčku (podle toho appka otevírá klávesnici). Překládá se při každém buildu.
 - `map_csm.py` popisuje, jak se z oficiální instalačky vytahují soubory hry (rozložení bloků podle cicdec, BSD-3-Clause).
 
 Czech Soccer Manager je hra týmu CSM ([csmweb.net](https://www.csmweb.net)). Tahle appka s nimi není oficiálně spojená.
