@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..a9fe8f0 100644
+index 5a2f248..83807ab 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -3,18 +3,21 @@ apply plugin: 'com.android.application'
@@ -15,8 +15,8 @@ index 5a2f248..a9fe8f0 100644
          targetSdkVersion 28
 -        versionCode 33
 -        versionName "11.2"
-+        versionCode 52
-+        versionName "0.20-test"
++        versionCode 53
++        versionName "0.21-test"
      }
  
      buildTypes {
@@ -640,11 +640,11 @@ index 0000000..dc17b30
 \ No newline at end of file
 diff --git a/app/src/main/assets/csm_build.txt b/app/src/main/assets/csm_build.txt
 new file mode 100644
-index 0000000..05fe9b1
+index 0000000..afe603a
 --- /dev/null
 +++ b/app/src/main/assets/csm_build.txt
 @@ -0,0 +1,41 @@
-+CSM Mobile 0.20-test
++CSM Mobile 0.21-test
 +Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
 +Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
 +Tento soubor meni velikost APK, aby aktualizace z verze 0.16 nepouzila starou stazenou kopii.
@@ -829,10 +829,10 @@ index 0000000..04cd8f6
 +}
 diff --git a/app/src/main/java/com/winlator/CsmAnsiNames.java b/app/src/main/java/com/winlator/CsmAnsiNames.java
 new file mode 100644
-index 0000000..b8f469e
+index 0000000..c44c7d5
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmAnsiNames.java
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,111 @@
 +package com.winlator;
 +
 +import java.io.File;
@@ -856,6 +856,43 @@ index 0000000..b8f469e
 +        "\u0090‘’“”•–—˜™š›œ\u009džŸ";
 +
 +    private CsmAnsiNames() {}
++
++    /** Writes a short list of game files with non-ASCII names (for diagnosis) into {@code out}. */
++    static void describe(File gameDir, File out) {
++        StringBuilder s = new StringBuilder();
++        int[] counts = new int[2];
++        list(gameDir, "", s, counts);
++        s.insert(0, "souborů: " + counts[0] + ", s ne-ASCII názvem: " + counts[1] + "\n");
++        try (java.io.FileOutputStream o = new java.io.FileOutputStream(out)) {
++            o.write(s.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
++        } catch (Exception ignored) {}
++    }
++
++    private static void list(File dir, String prefix, StringBuilder s, int[] counts) {
++        File[] children = dir.listFiles();
++        if (children == null) return;
++        java.util.Arrays.sort(children);
++        if (prefix.split("/").length <= 2 && !prefix.isEmpty() && s.length() < 6000)
++            s.append("[složka] ").append(prefix).append(" (").append(children.length).append(")\n");
++        for (File c : children) {
++            String rel = prefix.isEmpty() ? c.getName() : prefix + "/" + c.getName();
++            if (c.isDirectory()) { list(c, rel, s, counts); continue; }
++            counts[0]++;
++            boolean odd = false;
++            for (int i = 0; i < c.getName().length(); i++) if (c.getName().charAt(i) > 127) { odd = true; break; }
++            if (odd) {
++                counts[1]++;
++                if (s.length() < 12000) {
++                    StringBuilder esc = new StringBuilder();
++                    for (int i = 0; i < rel.length(); i++) {
++                        char ch = rel.charAt(i);
++                        if (ch < 128) esc.append(ch); else esc.append(ch).append("[U+").append(String.format("%04X", (int) ch)).append(']');
++                    }
++                    s.append(esc).append('\n');
++                }
++            }
++        }
++    }
 +
 +    /** @return number of renamed files and folders */
 +    static int fix(File gameDir) {
@@ -909,10 +946,10 @@ index 0000000..b8f469e
 +}
 diff --git a/app/src/main/java/com/winlator/CsmCrashLog.java b/app/src/main/java/com/winlator/CsmCrashLog.java
 new file mode 100644
-index 0000000..ce9f28e
+index 0000000..809fff7
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmCrashLog.java
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,187 @@
 +package com.winlator;
 +
 +import android.content.Context;
@@ -1005,7 +1042,12 @@ index 0000000..ce9f28e
 +        wineHooked = true;
 +        com.winlator.core.ProcessHelper.addDebugCallback(line -> {
 +            synchronized (CsmCrashLog.class) {
-+                if (wineOut == null || line == null || wineWritten > 2_000_000L) return;
++                if (wineOut == null || line == null || wineWritten > 8_000_000L) return;
++                // +file tracing is huge: keep the start, errors and anything touching the game folder
++                if (wineWritten > 200_000L) {
++                    String l = line.toLowerCase(java.util.Locale.ROOT);
++                    if (!l.contains("err:") && !l.contains("csm2")) return;
++                }
 +                try {
 +                    byte[] b = (line + "\n").getBytes(StandardCharsets.UTF_8);
 +                    wineOut.write(b); wineOut.flush(); wineWritten += b.length;
@@ -1020,8 +1062,22 @@ index 0000000..ce9f28e
 +        StringBuilder s = new StringBuilder("CSM Mobile – hra se nespustila\n");
 +        s.append("Zařízení: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
 +         .append(", Android ").append(android.os.Build.VERSION.RELEASE).append('\n');
++        File names = new File(dir, "csm-names.txt");
++        if (names.exists()) s.append("\n--- Soubory hry ---\n").append(tail(names, 12000));
 +        File wine = new File(dir, WINE);
-+        s.append("\n--- Wine ---\n").append(wine.exists() ? tail(wine, 20000) : "(žádný výstup)\n");
++        if (wine.exists()) {
++            String all = tail(wine, 7_900_000);
++            StringBuilder csm = new StringBuilder(), other = new StringBuilder();
++            for (String line : all.split("\n")) {
++                String l = line.toLowerCase(java.util.Locale.ROOT);
++                if (l.contains("csm2") || l.contains("country") || l.contains("zem")) csm.append(line).append('\n');
++                else if (l.contains("err:")) other.append(line).append('\n');
++            }
++            String c = csm.toString(); if (c.length() > 25000) c = c.substring(c.length() - 25000);
++            String o = other.toString(); if (o.length() > 6000) o = o.substring(o.length() - 6000);
++            s.append("\n--- Wine: soubory CSM (posledni) ---\n").append(c);
++            s.append("\n--- Wine: chyby ---\n").append(o);
++        } else s.append("\n--- Wine ---\n(žádný výstup)\n");
 +        File log = new File(dir, LOGCAT);
 +        if (log.exists()) s.append("\n--- Konec logu appky ---\n").append(tail(log, 6000));
 +        return s.toString();
@@ -1246,10 +1302,10 @@ index 0000000..3f3ad8b
 +}
 diff --git a/app/src/main/java/com/winlator/CsmHome.java b/app/src/main/java/com/winlator/CsmHome.java
 new file mode 100644
-index 0000000..6c3c14d
+index 0000000..4794a6c
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/CsmHome.java
-@@ -0,0 +1,447 @@
+@@ -0,0 +1,459 @@
 +package com.winlator;
 +
 +import android.content.Intent;
@@ -1408,6 +1464,15 @@ index 0000000..6c3c14d
 +            alternative.setVisibility(View.VISIBLE);
 +        } else if (activity.getIntent().getBooleanExtra(EXTRA_IDLE, false)) {
 +            message.setText("Připraveno ke hře.");
++            final String idleReport = CsmCrashLog.startupReport(activity);
++            Button copyIdle = new Button(activity);
++            copyIdle.setText("ZKOPÍROVAT HLÁŠENÍ");
++            copyIdle.setOnClickListener(v -> {
++                android.content.ClipboardManager cm = (android.content.ClipboardManager) activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
++                cm.setPrimaryClip(android.content.ClipData.newPlainText("CSM hlaseni", idleReport));
++                android.widget.Toast.makeText(activity, "Hlášení je ve schránce (" + idleReport.length() + " znaků)", android.widget.Toast.LENGTH_LONG).show();
++            });
++            layout.addView(copyIdle, layout.indexOfChild(start), new LinearLayout.LayoutParams(dp(260), dp(52)));
 +            alternative.setVisibility(View.VISIBLE);
 +        } else {
 +            // The one-time download/prepare flow starts automatically after opening the APK.
@@ -1628,6 +1693,7 @@ index 0000000..6c3c14d
 +                        install = true;
 +                    } else {
 +                        CsmAnsiNames.fix(exe.getParentFile());
++                        CsmAnsiNames.describe(exe.getParentFile(), new File(activity.getFilesDir(), "csm-names.txt"));
 +                        File leftover = new File(drive, Csm27.INSTALLER);
 +                        if (leftover.isFile()) leftover.delete();
 +                        Csm27.stored(activity).delete();
@@ -1656,7 +1722,9 @@ index 0000000..6c3c14d
 +                c.setStartupSelection(Container.STARTUP_SELECTION_ESSENTIAL);
 +                // 0.15-0.17 tried LC_ALL=cs_CZ.UTF-8: Wine then quit at once without any output.
 +                // Czech file names are handled by CsmAnsiNames instead, Wine stays in English.
-+                c.setEnvVars(Container.DEFAULT_ENV_VARS + " WINEDEBUG=fixme-all,err+all");
++                c.setEnvVars(Container.DEFAULT_ENV_VARS + (is27()
++                    ? " WINEDEBUG=fixme-all,err+all,+file"   // diagnosis of CSM 27 "Invalid filename"
++                    : " WINEDEBUG=fixme-all,err+all"));
 +                c.saveData();
 +                PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean("csm_alternate_graphics", alternate).apply();
 +                update(install ? "Instaluji CSM 27… (pár minut, nic nemačkej)" : "Spouštím CSM…", -1);
